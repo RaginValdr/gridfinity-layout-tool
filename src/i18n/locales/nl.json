@@ -6129,6 +6129,8 @@
   "loading.labels": "Labels laden",
   "labels.page.intro": "Typ of plak een lijst, kies je labelprinter en download één afbeelding per label.",
   "sidebar.learn.labelMaker": "Labelmaker",
+  "sidebar.resizeInMm": "Formaat wijzigen in mm",
+  "sidebar.resizeInMm.hint": "De handgrepen van een bin wijzigen het formaat in stappen van 0,5 mm. Het ontwerp blijft zoals het is.",
   "binDesigner.cutouts.library.tab": "Bibliotheek",
   "binDesigner.cutouts.library.save": "Opslaan in bibliotheek",
   "binDesigner.cutouts.library.saveNeedsSelection": "Selecteer vormen om ze op te slaan",

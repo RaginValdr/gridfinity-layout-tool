@@ -6129,6 +6129,8 @@
   "loading.labels": "Chargement des étiquettes",
   "labels.page.intro": "Saisissez ou collez une liste, choisissez votre étiqueteuse et téléchargez une image par étiquette.",
   "sidebar.learn.labelMaker": "Étiqueteuse",
+  "sidebar.resizeInMm": "Redimensionner en mm",
+  "sidebar.resizeInMm.hint": "Les poignées d'un bin changent sa taille par pas de 0,5 mm. Son modèle reste tel quel.",
   "binDesigner.cutouts.library.tab": "Bibliothèque",
   "binDesigner.cutouts.library.save": "Enregistrer dans la bibliothèque",
   "binDesigner.cutouts.library.saveNeedsSelection": "Sélectionnez des formes pour les enregistrer",

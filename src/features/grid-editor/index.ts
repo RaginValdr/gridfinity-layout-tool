@@ -11,6 +11,8 @@
 // Main component
 export { Grid } from './components/Grid';
 
+export { ResizeInMmToggle } from './components/ResizeInMmToggle';
+
 export {
   useGridAxisLabels,
   useGridCoords,

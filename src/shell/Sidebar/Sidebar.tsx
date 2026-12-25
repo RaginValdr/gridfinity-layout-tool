@@ -4,6 +4,7 @@ import { leftPanelHidden, useViewStore } from '@/core/store/view';
 import { useDrawerCeiling } from '@/shared/hooks/useDrawerCeiling';
 import { useDrawerSettings } from '@/shared/hooks/useDrawerSettings';
 import { DrawerShapeSection } from '@/features/drawer-shape';
+import { ResizeInMmToggle } from '@/features/grid-editor';
 import { CONSTRAINTS } from '@/core/constants';
 import { Button, IconButton, SidePanel, Stepper } from '@/design-system';
 import { ActiveLayerPanel } from '@/features/layers/components/ActiveLayerPanel';
@@ -330,6 +331,10 @@ export function Sidebar() {
                       ariaLabel={t('sidebar.toggleHalfBinMode')}
                       helpTarget="half-bin-mode"
                     />
+                  </div>
+
+                  <div className="pt-2">
+                    <ResizeInMmToggle />
                   </div>
 
                   {/* Fractional edge position toggles - only shown when dimensions are fractional */}

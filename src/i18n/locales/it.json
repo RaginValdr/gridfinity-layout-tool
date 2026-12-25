@@ -6129,6 +6129,8 @@
   "loading.labels": "Caricamento delle etichette",
   "labels.page.intro": "Scrivi o incolla un elenco, scegli la tua etichettatrice e scarica un'immagine per ogni etichetta.",
   "sidebar.learn.labelMaker": "Etichettatrice",
+  "sidebar.resizeInMm": "Ridimensiona in mm",
+  "sidebar.resizeInMm.hint": "Le maniglie di un bin ne cambiano la dimensione a passi di 0,5 mm. Il suo design resta com'è.",
   "binDesigner.cutouts.library.tab": "Libreria",
   "binDesigner.cutouts.library.save": "Salva nella libreria",
   "binDesigner.cutouts.library.saveNeedsSelection": "Seleziona delle forme per salvarle",

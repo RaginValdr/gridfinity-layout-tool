@@ -6485,6 +6485,8 @@
   "loading.labels": "Wczytywanie etykiet",
   "labels.page.intro": "Wpisz lub wklej listę, wybierz drukarkę etykiet i pobierz jeden obraz dla każdej etykiety.",
   "sidebar.learn.labelMaker": "Drukarka etykiet",
+  "sidebar.resizeInMm": "Zmiana rozmiaru w mm",
+  "sidebar.resizeInMm.hint": "Uchwyty binu zmieniają jego rozmiar co 0,5 mm. Jego projekt pozostaje bez zmian.",
   "binDesigner.cutouts.library.tab": "Biblioteka",
   "binDesigner.cutouts.library.save": "Zapisz w bibliotece",
   "binDesigner.cutouts.library.saveNeedsSelection": "Zaznacz kształty, aby je zapisać",

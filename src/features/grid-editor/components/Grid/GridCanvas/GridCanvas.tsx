@@ -15,12 +15,13 @@ import { useRestingStack } from '@/shared/hooks/useRestingStack';
 import { getLayerBins } from '@/shared/utils/bins';
 import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
-import type { Bin as BinData, Coord, ResizeHandle, BinId, LayerId } from '@/core/types';
+import type { Bin as BinData, Coord, BinId, LayerId } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { DrawerOutlineOverlay } from '../DrawerOutlineOverlay';
 import { SelectedBinAction } from '../SelectedBinAction';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
+import type { ResizeStartArgs } from '@/shared/hooks/interactions/types';
 
 const ProposedBins = lazyWithRetry(() =>
   import('../ProposedBins').then(namedExport('ProposedBins'))
@@ -78,7 +79,7 @@ interface GridCanvasProps {
     duplicate?: boolean,
     swapMode?: boolean
   ) => void;
-  onStartResize: (binId: BinId, handle: ResizeHandle, pointerId?: number) => void;
+  onStartResize: (...args: ResizeStartArgs) => void;
   renderSelectedBinAction?: (bin: BinData) => ReactNode;
 }
 

@@ -1,7 +1,16 @@
 import { useCallback } from 'react';
-import { useInteractionStore, useHalfGridModeStore, useToastStore } from '@/core/store';
+import {
+  useInteractionStore,
+  useHalfGridModeStore,
+  useSettingsStore,
+  useToastStore,
+} from '@/core/store';
 import { canPlaceBin, getPlacementErrorMessage } from '@/shared/utils/validation';
 import { snapResizeRect } from '@/shared/utils/snap';
+import { linkedDesignFacts } from '@/shared/utils/linkedDesignFacts';
+import { takesMmPlacement } from '@/shared/utils/mmPlacement';
+import { resizeByMm } from '@/shared/utils/mmResize';
+import { binMmBox } from '@/shared/utils/placedBody';
 import { calculateResizeRect, capturePointer } from './interaction';
 import { findBinById } from '@/shared/utils/entity';
 import { isBinLocked } from '@/shared/utils/binLocation';
@@ -9,8 +18,18 @@ import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import { useTranslation } from '@/i18n';
-import type { InteractionContext, ModeHandlers, ResizeStartArgs } from './types';
-import type { BinId, Coord, Rect, ValidationReason, BlockingInfo } from '@/core/types';
+import type { InteractionContext, ModeHandlers, PointerMm, ResizeStartArgs } from './types';
+import type {
+  BinId,
+  Coord,
+  Interaction,
+  OverhangConfig,
+  Rect,
+  ValidationReason,
+  BlockingInfo,
+} from '@/core/types';
+
+type ResizeInteraction = Extract<Interaction, { type: 'resize' }>;
 
 /**
  * Hook for resize mode interactions: resizing bins via corner/edge handles.
@@ -21,6 +40,8 @@ import type { BinId, Coord, Rect, ValidationReason, BlockingInfo } from '@/core/
  * - **Handle-aware**: Resizes from the handle being dragged (corners and edges)
  * - **Proportional**: All bins in group resize by the same delta
  * - **Half-bin aware**: Supports 0.5 unit increments when half-bin mode is enabled
+ * - **Millimeters**: Follows the pointer in steps of 0.5 mm when that setting is on, for a
+ *   single bin that can have a size in mm
  *
  * ## Validation
  *
@@ -42,6 +63,7 @@ export function useResizeInteraction(context: InteractionContext): ModeHandlers<
     setSelectedBin,
     updateBin,
     execute,
+    getMmCoords,
     activePointerIdRef,
     capturedPointerRef,
     ctrlKeyRef,
@@ -52,9 +74,10 @@ export function useResizeInteraction(context: InteractionContext): ModeHandlers<
    * @param binId - ID of the bin being resized
    * @param handle - Which resize handle is being dragged
    * @param pointerId - Pointer ID for capture
+   * @param at - Where the pointer took hold of the handle
    */
   const start = useCallback(
-    (binId: BinId, handle: ResizeStartArgs[1], pointerId?: number) => {
+    (...[binId, handle, pointerId, at]: ResizeStartArgs) => {
       const bin = findBinById(layout, binId);
       if (!bin || isBinLocked(bin)) return;
 
@@ -87,6 +110,14 @@ export function useResizeInteraction(context: InteractionContext): ModeHandlers<
         }
       }
 
+      const linkedId = bin.linkedDesignId;
+      const kind = linkedId === undefined ? undefined : linkedDesignFacts(linkedId)?.kind;
+      const inMm =
+        useSettingsStore.getState().settings.resizeInMm &&
+        binIds.length === 1 &&
+        takesMmPlacement(bin, layout, kind);
+      const grabbed = inMm && at ? getMmCoords(at.clientX, at.clientY) : null;
+
       setInteraction({
         type: 'resize',
         binIds,
@@ -94,9 +125,39 @@ export function useResizeInteraction(context: InteractionContext): ModeHandlers<
         startRects,
         currentRects,
         valid: true,
+        ...(grabbed && { mm: { grabbed, box: binMmBox(bin, layout) } }),
       });
     },
-    [layout, selectedBinIds, setSelectedBin, setInteraction, activePointerIdRef, capturedPointerRef]
+    [
+      layout,
+      selectedBinIds,
+      setSelectedBin,
+      setInteraction,
+      getMmCoords,
+      activePointerIdRef,
+      capturedPointerRef,
+    ]
+  );
+
+  const moveInMm = useCallback(
+    (interaction: ResizeInteraction, pointer: PointerMm) => {
+      const { mm, handle, startRects } = interaction;
+      const [binId] = interaction.binIds;
+      const bin = findBinById(layout, binId);
+      const startRect = startRects.get(binId);
+      if (!mm || !bin || !startRect) return;
+
+      const moved = { x: pointer.x - mm.grabbed.x, y: pointer.y - mm.grabbed.y };
+      const { box, placement, adjusted } = resizeByMm(bin, layout, handle, moved);
+      const { overhang, ...rect }: Rect & { overhang?: OverhangConfig } = placement ?? startRect;
+      setInteraction({
+        ...interaction,
+        currentRects: new Map([[binId, rect]]),
+        isSnapped: adjusted,
+        mm: { grabbed: mm.grabbed, box, overhang },
+      });
+    },
+    [layout, setInteraction]
   );
 
   /**
@@ -105,9 +166,13 @@ export function useResizeInteraction(context: InteractionContext): ModeHandlers<
    * NOTE: This is throttled via RAF by the parent hook.
    */
   const handleMove = useCallback(
-    (_coords: Coord, clamped: Coord) => {
+    (_coords: Coord, clamped: Coord, pointer?: PointerMm | null) => {
       const interaction = useInteractionStore.getState().interaction;
       if (!interaction || interaction.type !== 'resize') return;
+      if (interaction.mm) {
+        if (pointer) moveInMm(interaction, pointer);
+        return;
+      }
 
       // Resize all selected bins by same delta
       const newRects = new Map<BinId, Rect>();
@@ -190,7 +255,7 @@ export function useResizeInteraction(context: InteractionContext): ModeHandlers<
         blockingInfo,
       });
     },
-    [layout, activeLayerId, setInteraction, ctrlKeyRef]
+    [layout, activeLayerId, setInteraction, ctrlKeyRef, moveInMm]
   );
 
   /**
@@ -209,6 +274,15 @@ export function useResizeInteraction(context: InteractionContext): ModeHandlers<
           'info'
         );
       }
+      return;
+    }
+
+    // A size in mm belongs to this bin alone, so the linked design does not hear of it.
+    if (interaction.mm) {
+      const [binId] = interaction.binIds;
+      const { overhang } = interaction.mm;
+      const rect = interaction.currentRects.get(binId);
+      if (rect && overhang) execute(() => updateBin(binId, { ...rect, overhang }));
       return;
     }
 

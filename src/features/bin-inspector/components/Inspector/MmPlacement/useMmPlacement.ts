@@ -1,18 +1,11 @@
 import { useState } from 'react';
-import { STAGING_ID } from '@/core/constants';
 import { isOk } from '@/core/result';
 import type { Bin, Layout } from '@/core/types';
 import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import { useMutations } from '@/shared/contexts/MutationsContext';
 import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
 import { useLinkedRiseKey } from '@/shared/hooks/useLinkedRiseKey';
-import { isShapedFootprint } from '@/shared/utils/binShape';
-import {
-  designKindExtendsToMargin,
-  explicitBinOverhang,
-  resolveBinOverhang,
-} from '@/shared/utils/drawerMargin';
-import { nearestMm, resolveMmPlacement } from '@/shared/utils/mmPlacement';
+import { nearestMm, resolveMmPlacement, takesMmPlacement } from '@/shared/utils/mmPlacement';
 import type { MmField, MmRefusal } from '@/shared/utils/mmPlacement';
 import { binMmBox, mmBounds } from '@/shared/utils/placedBody';
 import type { MmBox } from '@/shared/utils/placedBody';
@@ -39,16 +32,7 @@ export function useMmPlacement(bin: Bin, layout: Layout) {
   const [refusals, setRefusals] = useState(0);
 
   const kind = bin.linkedDesignId === undefined ? undefined : kinds.get(bin.linkedDesignId);
-  const inMargin =
-    explicitBinOverhang(bin) === null && resolveBinOverhang(bin, layout, kind) !== null;
-  // Custom shapes stay on whole and half units, and the halves of a pair stand
-  // where their partner needs them.
-  const hidden =
-    bin.layerId === STAGING_ID ||
-    bin.pairId !== undefined ||
-    isShapedFootprint(bin) ||
-    !designKindExtendsToMargin(kind) ||
-    inMargin;
+  const hidden = !takesMmPlacement(bin, layout, kind);
 
   const box = binMmBox(bin, layout);
   const room = mmBounds(layout);

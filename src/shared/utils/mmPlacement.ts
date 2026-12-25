@@ -11,6 +11,9 @@ import { STAGING_ID } from '@/core/constants';
 import { effectiveGridUnitMmY, gridUnits } from '@/core/types';
 import type { Bin, GridUnits, Layout, OverhangConfig } from '@/core/types';
 import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
+import type { ItemKind } from '@/shared/types/item';
+import { isShapedFootprint } from './binShape';
+import { designKindExtendsToMargin, explicitBinOverhang, resolveBinOverhang } from './drawerMargin';
 import { holdingFeet } from './footHold';
 import { binMmBox, insideMmBounds } from './placedBody';
 import type { MmBox } from './placedBody';
@@ -41,6 +44,23 @@ export type MmRefusal = 'room' | 'feet' | 'design';
 export type MmResult =
   | { readonly placement: MmPlacement; readonly refusal?: undefined }
   | { readonly placement?: undefined; readonly refusal: MmRefusal };
+
+/**
+ * Whether a bin can have a size in mm at all. Custom shapes stay on whole and
+ * half units, and the halves of a pair stand where their partner needs them.
+ * `kind` is that of the linked design.
+ */
+export function takesMmPlacement(bin: Bin, layout: Layout, kind: ItemKind | undefined): boolean {
+  const inMargin =
+    explicitBinOverhang(bin) === null && resolveBinOverhang(bin, layout, kind) !== null;
+  return (
+    bin.layerId !== STAGING_ID &&
+    bin.pairId === undefined &&
+    !isShapedFootprint(bin) &&
+    designKindExtendsToMargin(kind) &&
+    !inMargin
+  );
+}
 
 interface AxisFit {
   readonly at: number;

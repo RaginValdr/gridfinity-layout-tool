@@ -6,6 +6,7 @@ import { useToastStore } from '@/core/store/toast';
 import { useSettingsStore } from '@/core/store/settings';
 import { useResponsive } from '@/shared/hooks';
 import { useTranslation } from '@/i18n';
+import type { ResizeStartArgs } from '@/shared/hooks/interactions/types';
 
 const LONG_PRESS_DURATION = 500; // ms
 const DOUBLE_TAP_THRESHOLD = 300; // ms
@@ -22,7 +23,7 @@ export interface BinPointerInteractionInput {
     duplicate?: boolean,
     swapMode?: boolean
   ) => void;
-  onStartResize: (binId: BinId, handle: ResizeHandle, pointerId?: number) => void;
+  onStartResize: (...args: ResizeStartArgs) => void;
   setSelectedBin: (binId: BinId) => void;
   toggleSelection: (binId: BinId) => void;
   showQuickLabel: (binId: BinId) => void;
@@ -220,7 +221,7 @@ export function useBinPointerInteraction(
         if (isTouchDevice && typeof navigator.vibrate === 'function') {
           navigator.vibrate(30);
         }
-        onStartResize(binId, handle, e.pointerId);
+        onStartResize(binId, handle, e.pointerId, { clientX: e.clientX, clientY: e.clientY });
       }
     },
     [onStartResize, binId, isTouchDevice]

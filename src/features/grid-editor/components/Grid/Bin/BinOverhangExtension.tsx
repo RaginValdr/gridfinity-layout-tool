@@ -21,6 +21,7 @@ import { useId } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store';
 import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
+import { sidePixels } from '@/features/grid-editor/utils/sidePixels';
 import { grownShapeClipPath } from '@/shared/utils/binShapeOutline';
 import { placedSides } from '@/shared/utils/placedBody';
 import { effectiveGridUnitMmY } from '@/core/types';
@@ -90,12 +91,7 @@ export function BinOverhangExtension({
     );
   }
 
-  // One grid unit spans `cellSize + gap` px across and `cellSizeY + gap` down;
-  // overhang is a fraction of a unit. The two axes need separate conversions —
-  // on a non-square grid (e.g. 42×21) a depth overhang in mm is a different
-  // fraction of its cell than the same mm across the width.
-  const toPxX = (mm: number): number => (mm / gridUnitMm) * (cellSize + gap);
-  const toPxY = (mm: number): number => (mm / gridUnitMmY) * (cellSizeY + gap);
+  const past = sidePixels(sides, { cellSize, cellSizeY, gap, gridUnitMm, gridUnitMmY });
 
   const clipPath = grownShapeClipPath(bin, {
     left: sides.left / gridUnitMm,
@@ -121,10 +117,10 @@ export function BinOverhangExtension({
         className={`pointer-events-none absolute ${clipPath === null ? 'rounded-sm' : ''}`}
         style={{
           // Screen orientation: back (+Y) is up, front (-Y) is down.
-          left: -toPxX(sides.left),
-          right: -toPxX(sides.right),
-          top: -toPxY(sides.back),
-          bottom: -toPxY(sides.front),
+          left: -past.left,
+          right: -past.right,
+          top: -past.back,
+          bottom: -past.front,
           backgroundColor: color,
           ...(patternStyle ?? {}),
           zIndex: -1,

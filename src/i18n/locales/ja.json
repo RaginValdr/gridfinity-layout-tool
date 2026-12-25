@@ -5951,6 +5951,8 @@
   "loading.labels": "ラベルを読み込み中",
   "labels.page.intro": "リストを入力または貼り付け、ラベルプリンターを選んで、ラベルごとに1枚の画像をダウンロードします。",
   "sidebar.learn.labelMaker": "ラベルメーカー",
+  "sidebar.resizeInMm": "mm単位でサイズ変更",
+  "sidebar.resizeInMm.hint": "ビンのハンドルをドラッグすると、サイズが0.5 mm刻みで変わります。デザインは変わりません。",
   "binDesigner.cutouts.library.tab": "ライブラリ",
   "binDesigner.cutouts.library.save": "ライブラリに保存",
   "binDesigner.cutouts.library.saveNeedsSelection": "保存するシェイプを選択してください",

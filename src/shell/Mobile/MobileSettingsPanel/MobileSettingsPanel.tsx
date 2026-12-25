@@ -14,6 +14,7 @@ import { PrintBedInput } from '@/shared/components/PrintBedInput';
 import { PrinterPresetSelect } from '@/shared/components/PrinterPresetSelect';
 import { SubHeader } from '@/shared/components/PanelText';
 import { DrawerShapeSection } from '@/features/drawer-shape';
+import { ResizeInMmToggle } from '@/features/grid-editor';
 import { SettingsRow } from '@/shared/components/SettingsRow';
 import { HeightUnitSolver } from '@/shared/components/HeightUnitSolver';
 import { LoadingFallback } from '@/shared/components/LoadingFallback';
@@ -199,6 +200,8 @@ export function MobileSettingsPanel() {
           variant="mobile"
         />
         <p className="text-xs text-content-tertiary">{t('mobile.settings.allow05UnitPrecision')}</p>
+
+        <ResizeInMmToggle variant="mobile" />
 
         {/* Non-rectangular drawer shape (issue #2528) */}
         <DrawerShapeSection variant="mobile" />

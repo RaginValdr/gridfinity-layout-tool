@@ -83,6 +83,7 @@ const EXCLUDED: Record<Exclude<keyof UserSettings, CatalogHead>, Exclusion> = {
   defaultCategories: 'pending',
   showBananaScale: 'noControl',
   showAssembledHeightBreakdown: 'noControl',
+  resizeInMm: 'noControl',
   showAskAi: 'askAi',
   baseplateFilamentColor: 'noControl',
   dismissedHints: 'noControl',

@@ -43,6 +43,7 @@ import { useResponsive } from '@/shared/hooks';
  * @param gridRef - React ref to the grid container element
  * @returns Object with coordinate utilities:
  *   - `getGridCoords(clientX, clientY)` - Convert screen position to grid coords (or null if outside)
+ *   - `getMmCoords(clientX, clientY)` - Convert screen position to mm, without snapping
  *   - `clampCoords(coord)` - Clamp coordinates to valid grid bounds
  *   - `isInBounds(coord)` - Check if coordinates are within grid bounds
  *   - `cellSize` - Current cell size in pixels (accounts for zoom)
@@ -267,8 +268,23 @@ export function useGridCoords(gridRef: RefObject<HTMLDivElement | null>) {
     [gridRef]
   );
 
+  /** Where the pointer is, in mm from the front-left corner of the grid. Can be outside the grid. */
+  const getMmCoords = useCallback(
+    (clientX: number, clientY: number): { x: number; y: number } | null => {
+      if (!gridRef.current) return null;
+
+      const rect = gridRef.current.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / (cellSize + gap)) * gridUnitMm,
+        y: ((rect.bottom - clientY) / (cellSizeY + gap)) * gridUnitMmY,
+      };
+    },
+    [gridRef, cellSize, cellSizeY, gridUnitMm, gridUnitMmY]
+  );
+
   return {
     getGridCoords,
+    getMmCoords,
     getPixelCoords,
     clampCoords,
     isInBounds,

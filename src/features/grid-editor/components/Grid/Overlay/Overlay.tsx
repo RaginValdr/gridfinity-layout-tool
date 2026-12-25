@@ -8,12 +8,16 @@ import {
   toPixels,
   type FractionalGridContext,
 } from '@/features/grid-editor/utils/fractionalPixels';
+import { sidePixels } from '@/features/grid-editor/utils/sidePixels';
 import { useTranslation } from '@/i18n';
 import { getPlacementErrorMessage } from '@/shared/utils/validation';
 import { binShapeOutline } from '@/shared/utils/binShapeOutline';
 import { BinShapeFill } from '@/shared/components/BinShapeFill';
-import type { ValidationReason, BlockingInfo } from '@/core/types';
+import { formatMm } from '@/shared/utils/format';
+import type { ValidationReason, BlockingInfo, MmResize, Rect } from '@/core/types';
 import { SlantedRowPreview } from './SlantedRowPreview';
+
+const NOT_PAST = { left: 0, right: 0, front: 0, back: 0 };
 
 interface OverlayProps {
   cellSize: number;
@@ -183,6 +187,18 @@ export function Overlay({ cellSize, gap }: OverlayProps) {
     const topY = visualDepth - binTopGridY;
     return gap + topY * (visualCellSizeY + gap);
   };
+
+  // How far a box in mm reaches past the cells under it, in px.
+  const pastCells = (cells: Rect, box: MmResize['box']) =>
+    sidePixels(
+      {
+        left: cells.x * gridUnitMm - box.x,
+        right: box.x + box.width - (cells.x + cells.width) * gridUnitMm,
+        front: cells.y * gridUnitMmY - box.y,
+        back: box.y + box.depth - (cells.y + cells.depth) * gridUnitMmY,
+      },
+      { cellSize: visualCellSize, cellSizeY: visualCellSizeY, gap, gridUnitMm, gridUnitMmY }
+    );
 
   if (!interaction) return null;
 
@@ -377,7 +393,7 @@ export function Overlay({ cellSize, gap }: OverlayProps) {
       }
     }
   } else if (interaction.type === 'resize') {
-    const { binIds, currentRects, valid } = interaction;
+    const { binIds, currentRects, valid, mm } = interaction;
     const borderColor = valid
       ? interaction.isSnapped
         ? 'var(--color-warning)'
@@ -441,23 +457,32 @@ export function Overlay({ cellSize, gap }: OverlayProps) {
         );
       }
 
+      const past = mm ? pastCells(currentRect, mm.box) : NOT_PAST;
+
       previews.push(
         <div
           key={`resize-preview-${binId}`}
           data-interaction-preview="resize"
           data-snap-state={valid ? (interaction.isSnapped ? 'snapped' : 'valid') : 'invalid'}
+          className="flex items-center justify-center"
           style={{
             position: 'absolute',
-            left,
-            top,
-            width: rectWidth,
-            height: rectHeight,
+            left: left - past.left,
+            top: top - past.back,
+            width: rectWidth + past.left + past.right,
+            height: rectHeight + past.back + past.front,
             border: `2px solid ${borderColor}`,
             pointerEvents: 'none',
             backgroundColor: bgColor,
             zIndex: 51,
           }}
-        />
+        >
+          {mm && (
+            <span className="whitespace-nowrap rounded bg-surface-elevated px-1.5 py-0.5 text-xs font-medium text-content">
+              {formatMm(mm.box.width)} × {formatMm(mm.box.depth)} mm
+            </span>
+          )}
+        </div>
       );
     }
 

@@ -6129,6 +6129,8 @@
   "loading.labels": "Läser in etiketter",
   "labels.page.intro": "Skriv eller klistra in en lista, välj din etikettskrivare och ladda ned en bild per etikett.",
   "sidebar.learn.labelMaker": "Etikettskrivare",
+  "sidebar.resizeInMm": "Ändra storlek i mm",
+  "sidebar.resizeInMm.hint": "Handtagen på en bin ändrar storleken i steg om 0,5 mm. Designen förblir som den är.",
   "binDesigner.cutouts.library.tab": "Bibliotek",
   "binDesigner.cutouts.library.save": "Spara i biblioteket",
   "binDesigner.cutouts.library.saveNeedsSelection": "Välj former för att spara dem",

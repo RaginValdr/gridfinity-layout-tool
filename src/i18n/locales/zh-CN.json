@@ -5951,6 +5951,8 @@
   "loading.labels": "正在加载标签",
   "labels.page.intro": "输入或粘贴列表，选择你的标签打印机，然后为每个标签下载一张图片。",
   "sidebar.learn.labelMaker": "标签机",
+  "sidebar.resizeInMm": "以毫米调整大小",
+  "sidebar.resizeInMm.hint": "拖动收纳盒的手柄时，尺寸按 0.5 mm 步进变化。其设计保持不变。",
   "binDesigner.cutouts.library.tab": "库",
   "binDesigner.cutouts.library.save": "保存到库",
   "binDesigner.cutouts.library.saveNeedsSelection": "选择形状后即可保存",

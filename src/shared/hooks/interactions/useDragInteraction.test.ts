@@ -23,6 +23,7 @@ const coord = (x: number, y: number): Coord => ({ x: gridUnits(x), y: gridUnits(
 function context(layout: Layout, updateBin: InteractionContext['updateBin']): InteractionContext {
   return {
     getGridCoords: vi.fn(() => null),
+    getMmCoords: vi.fn(() => null),
     clampCoords: vi.fn((c: Coord) => c),
     isInBounds: vi.fn(() => true),
     gridRef: { current: null },
