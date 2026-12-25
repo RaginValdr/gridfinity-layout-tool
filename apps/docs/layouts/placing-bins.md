@@ -21,6 +21,7 @@ sources:
   - src/shared/utils/placedSlant.ts
   - src/shared/utils/footHold.ts
   - src/shared/utils/mmPlacement.ts
+  - src/shared/utils/movedOverhang.ts
   - src/shared/utils/slantRow.ts
   - src/shared/utils/slantRowFill.ts
   - src/shared/utils/validationPlacement.ts
@@ -158,7 +159,7 @@ To expand a row, a column or a full grid of bins on one layer in one step, selec
 
 To make a bin a few millimeters wider or deeper than its cells, select it. Under <Ui k="inspector.expandedFootprint" /> in the inspector, type how far each side grows, in steps of 0.5 mm up to 42 mm. For example, a bin of 1 grid unit with 10.5 mm on the right is 52.5 mm wide. The feet stay on the grid, unless the bin needs [other feet](#feet-that-fit-the-place-of-a-bin) to stay in place.
 
-If a side runs into another bin, the field goes back to its old value and the inspector says <Ui k="inspector.slant.noRoom" /> Moving or resizing the bin clears the overhang.
+If a side runs into another bin, the field goes back to its old value and the inspector says <Ui k="inspector.slant.noRoom" /> The bin [keeps its size when you move it](#move-a-bin-with-a-size-in-millimeters). Resizing it on the grid clears the overhang.
 
 A bin with a saved design starts with the overhang of the design. A change here applies to this bin only. To go back to the overhang of the design, click <Ui k="common.reset" />.
 
@@ -177,7 +178,15 @@ The feet must hold the bin on all four sides, so not every start works. If a val
 
 A bin with a saved design keeps its cells, and the rest of the size becomes [overhang](#set-the-overhang-of-one-bin). So it can't get smaller than its design. The design and the other bins that use it stay as they are.
 
-Moving the bin, or resizing it in grid units, clears the size in millimeters. A bin with a custom shape, a bin that extends into the drawer margin and the two bins of a pair don't have these fields.
+Resizing the bin in grid units clears the size in millimeters. A bin with a custom shape, a bin that extends into the drawer margin and the two bins of a pair don't have these fields.
+
+### Move a bin with a size in millimeters
+
+The bin keeps its size, however you move it. It still moves in whole or half units. To place it more exactly, use <Ui k="inspector.mmPlacement.x" /> and <Ui k="inspector.mmPlacement.y" />.
+
+At the edge of the drawer or beside another bin, the bin grows to the other side if it has room there. For example, a 52.5 mm bin that reaches 10.5 mm past the right side of its cell reaches past the left side once it stands against the right edge. Its feet follow its new place.
+
+A bin that got its size from <Ui k="mobile.binMenu.expandToFit" /> goes back to its cells when you move it, because that size fits one place only.
 
 ### Feet that fit the place of a bin
 
