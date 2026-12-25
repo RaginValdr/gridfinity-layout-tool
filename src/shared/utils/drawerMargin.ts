@@ -317,23 +317,3 @@ export function resolveBinOverhang(
     : resolveBinMarginOverhang(bin, layout, linkedKind, wall);
   return isShapedFootprint(bin) ? overhangOnShape(overhang) : overhang;
 }
-
-/**
- * Per-side mm a placed bin's body extends past its footprint, for renderers
- * that want plain numbers rather than an `OverhangConfig`. Zero on every side
- * when the bin has no resolved overhang.
- */
-export function binOverhangSides(
-  bin: OverhangSource,
-  layout: OverhangLayout,
-  linkedKind?: ItemKind
-): MarginSides {
-  const o = resolveBinOverhang(bin, layout, linkedKind);
-  if (!o) return ZERO_SIDES;
-  return {
-    left: Math.max(0, o.left),
-    right: Math.max(0, o.right),
-    front: Math.max(0, o.front),
-    back: Math.max(0, o.back),
-  };
-}

@@ -1,9 +1,10 @@
 import type { Bin, Layout } from '@/core/types';
+import type { ItemKind } from '@/shared/types/item';
 import { effectiveGridUnitMmY } from '@/core/types';
 import { footprintRects } from './binShape';
 import type { Footprint } from './binShape';
 import { resolveBinOverhang } from './drawerMargin';
-import type { MarginSides } from './drawerMargin';
+import type { MarginSides, OverhangLayout } from './drawerMargin';
 import { linkedDesignFacts } from './linkedDesignFacts';
 import { overhangInPlacement } from './placementTurn';
 import { resolveOverhang } from './overhang';
@@ -41,13 +42,15 @@ export function grownRects(
 /**
  * How far a placed bin prints past its footprint: the placement's overhang, else
  * its design's. Only a parametric bin is rebuilt with a placement's overhang;
- * any other kind exports as stored.
+ * any other kind exports as stored. A caller that knows the design's kind passes
+ * it as `linkedKind`.
  */
-function placedSides(bin: Bin, layout: Layout): MarginSides {
+export function placedSides(bin: Bin, layout: OverhangLayout, linkedKind?: ItemKind): MarginSides {
   const facts =
     bin.linkedDesignId === undefined ? undefined : linkedDesignFacts(bin.linkedDesignId);
-  const asStored = facts?.kind !== undefined && facts.kind !== 'bin';
-  const placement = asStored ? null : resolveBinOverhang(bin, layout, facts?.kind);
+  const kind = linkedKind ?? facts?.kind;
+  const asStored = kind !== undefined && kind !== 'bin';
+  const placement = asStored ? null : resolveBinOverhang(bin, layout, kind);
   if (placement !== null || facts?.overhangMm === undefined) {
     return resolveOverhang(placement ?? undefined);
   }

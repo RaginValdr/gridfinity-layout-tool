@@ -1,10 +1,11 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { resetAllStores } from '@/test/testUtils';
 import { BinOverhangExtension } from './BinOverhangExtension';
 import { useLayoutStore } from '@/core/store';
 import { createDefaultLayout } from '@/core/constants';
 import { createTestBin } from '@/test/testUtils';
+import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
 import { designId, gridUnits, heightUnits, mm } from '@/core/types';
 import type { Bin, Drawer, StoredBaseplateParams } from '@/core/types';
 import { resetCustomBinsCache } from '@/features/bin-designer/hooks/useCustomBins';
@@ -165,6 +166,45 @@ describe('BinOverhangExtension', () => {
         bin({ overhang: { enabled: true, left: 0, right: 0, front: 0, back: 0 } })
       );
       expect(container.firstChild).toBeNull();
+    });
+  });
+
+  describe("the design's own overhang", () => {
+    afterEach(() => registerLinkedSlantResolver(null));
+
+    // 10.5mm of a 42mm pitch over a 34px unit.
+    const REACH_PX = '-8.5px';
+
+    function linkTo(placement: Partial<Bin> = {}): HTMLElement {
+      setup();
+      registerDesign('d1', 'bin');
+      registerLinkedSlantResolver(() => ({
+        width: 1,
+        depth: 2,
+        overhangMm: { left: 0, right: 10.5, front: 0, back: 0 },
+      }));
+      const { container } = renderExt(
+        bin({ depth: gridUnits(2), linkedDesignId: designId('d1'), ...placement })
+      );
+      return container.firstChild as HTMLElement;
+    }
+
+    it('extends a bin that carries no overhang itself', () => {
+      const ext = linkTo();
+      expect(ext.style.right).toBe(REACH_PX);
+      expect(ext.style.left).toBe('0px');
+    });
+
+    it('turns with the bin', () => {
+      const ext = linkTo({ width: gridUnits(2), depth: gridUnits(1) });
+      expect(ext.style.right).toBe('0px');
+      expect([ext.style.top, ext.style.bottom].sort()).toEqual([REACH_PX, '0px'].sort());
+    });
+
+    it("gives way to the placement's overhang", () => {
+      const ext = linkTo({ overhang: { left: 21, right: 0, front: 0, back: 0 } });
+      expect(ext.style.left).toBe('-17px');
+      expect(ext.style.right).toBe('0px');
     });
   });
 

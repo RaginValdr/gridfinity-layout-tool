@@ -6,7 +6,6 @@ import {
   designKindExtendsToMargin,
   resolveBinMarginOverhang,
   resolveBinOverhang,
-  binOverhangSides,
 } from './drawerMargin';
 import type { OverhangLayout, OverhangSource } from './drawerMargin';
 import { registerLinkedSlantResolver } from './linkedDesignFacts';
@@ -498,39 +497,5 @@ describe('resolveBinOverhang', () => {
   it('falls back to the margin when the explicit overhang is disabled', () => {
     const b = { ...bin(0, 0, 1, 1, true), overhang: { ...explicit, enabled: false } };
     expect(resolveBinOverhang(b, inLayout(bp))?.left).toBe(3);
-  });
-});
-
-describe('binOverhangSides', () => {
-  it('is all-zero for an extended edge bin linked to an imported mesh', () => {
-    const bp = baseplate({ paddingLeft: mm(3) });
-    expect(binOverhangSides(bin(0, 0, 1, 1, true), inLayout(bp), 'importedMesh')).toEqual({
-      left: 0,
-      right: 0,
-      front: 0,
-      back: 0,
-    });
-  });
-
-  it('is all-zero when nothing resolves', () => {
-    expect(binOverhangSides(bin(1, 1, 1, 1, false), inLayout(baseplate()))).toEqual({
-      left: 0,
-      right: 0,
-      front: 0,
-      back: 0,
-    });
-  });
-
-  it('clamps a negative authored side to zero rather than shrinking the body', () => {
-    const b = {
-      ...bin(1, 1, 1, 1, false),
-      overhang: { enabled: true, left: -5, right: 14, front: 0, back: 0 },
-    };
-    expect(binOverhangSides(b, inLayout(baseplate()))).toEqual({
-      left: 0,
-      right: 14,
-      front: 0,
-      back: 0,
-    });
   });
 });

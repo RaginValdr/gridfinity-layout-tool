@@ -115,6 +115,8 @@ A drawer is rarely an exact number of grid units, so a gap stays at its edges. <
 
 The feet stay on the grid, so the bottom of the overhang needs supports when you print it. <Ui k="binDesigner.overhang.feet" /> adds feet under the overhang where it is wide enough. On a flat base, the overhang rests on the print bed.
 
+In a layout, a bin with this design shows its overhang around its grid cells.
+
 On a custom shape, each slider moves the walls at the outermost edge of that side. The inner walls of an L or a U stay on the grid. A custom shape takes no feet under the overhang and no taper. If you gave an older custom shape an overhang, turn on <Ui k="binDesigner.overhang.title" /> again to print it.
 
 <Screenshot id="designer-size-and-shape-overhang" alt="Overhang turns on and shows a slider for each side. Typing 21 for the right side grows the wall outward on the right. Then Feet under overhang turns on, and a view from below shows feet under the overhang." spec="Bin designer, bin 2 x 2 x 3. In close-up, turn on Overhang and type 21 mm for the right side, then show the bin. Turn on Feet under overhang, then show the bin from below." />
