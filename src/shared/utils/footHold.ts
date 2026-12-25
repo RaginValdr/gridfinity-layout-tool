@@ -188,7 +188,8 @@ function holdIssue(feet: readonly FootRect[], layout: FootHoldLayout): FootHoldI
  * so a bin that they hold prints as designed. Half sockets fit a pocket at every
  * half step, and feet under the overhang can reach the ridge that they miss.
  * With `issue` set nothing holds the bin, and it keeps the feet of its design,
- * as does one in the stash or no longer of the design's size.
+ * as does one in the stash or no longer of the design's size. A bin whose size
+ * was not set by hand keeps them too, so an existing layout prints as before.
  *
  * `overhang` is the placement's, in the drawer; null leaves the design its own.
  */
@@ -208,7 +209,8 @@ export function choosePlacedFeet(
 
   const issue = holdIssue(footRects(bin, layout, design, { feet: own, overhang: under }), layout);
   const halfUnitMm = Math.min(layout.gridUnitMm, effectiveGridUnitMmY(layout)) / 2;
-  if (!issue || own.fixed || halfUnitMm < MIN_FOOT_TILE_MM) return { feet: 'own', issue };
+  const free = bin.overhang?.sizedInMm === true && !own.fixed;
+  if (!issue || !free || halfUnitMm < MIN_FOOT_TILE_MM) return { feet: 'own', issue };
 
   const feet: DesignFeetFacts = { ...own, halfSockets: true };
   const half = footRects(bin, layout, design, { feet, overhang: under });
@@ -238,7 +240,7 @@ export function linkedPlacedFeet(
 }
 
 /**
- * Why the baseplate does not hold a bin with any feet that it can print with.
+ * Why the baseplate does not hold a bin on the feet that it prints with.
  *
  * Null as well for a bin whose feet are unknown: one with no design, which gets
  * feet to match its place once it has one, or one with a base that has none.
