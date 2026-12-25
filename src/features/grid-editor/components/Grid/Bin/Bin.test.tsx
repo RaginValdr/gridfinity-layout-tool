@@ -390,6 +390,61 @@ describe('Bin', () => {
     });
   });
 
+  describe('foot hold badge', () => {
+    const upperLayer: Layer = { id: layerId('layer-2'), name: 'Layer 2', height: heightUnits(3) };
+    const linkedAt = (x: number, width: number): BinType => ({
+      ...defaultBin,
+      x: gridUnits(x),
+      width: gridUnits(width),
+      linkedDesignId: designId('d1'),
+    });
+    const show = (bin: BinType, bins: BinType[] = [bin], isGhost = false): void => {
+      upsertRegistryEntry({
+        id: designId('d1'),
+        name: 'Test bin',
+        width: bin.width,
+        depth: bin.depth,
+        height: 3,
+        feet: { halfSockets: false, latticeX: 'grid', latticeY: 'grid' },
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      });
+      const { layout } = useLayoutStore.getState();
+      useLayoutStore.setState({ layout: { ...layout, layers: [defaultLayer, upperLayer], bins } });
+      render(<Bin {...defaultProps} bin={bin} isGhost={isGhost} />);
+    };
+
+    beforeEach(() => localStorage.clear());
+
+    it('marks a bin whose feet stand on a ridge', () => {
+      show(linkedAt(0.5, 2));
+      expect(screen.getByTestId('foot-hold-badge')).toHaveTextContent('⚠');
+      expect(
+        screen.getByRole('button', { name: /does not drop into the baseplate/ })
+      ).toHaveAttribute('title', expect.stringContaining('on the edge of a pocket'));
+    });
+
+    it('marks a bin that can slide', () => {
+      show(linkedAt(0, 0.5));
+      expect(screen.getByTestId('foot-hold-badge')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /can slide/ })).toBeInTheDocument();
+    });
+
+    it.each([
+      ['a held bin', linkedAt(0, 2), false],
+      ['a ghost', linkedAt(0.5, 2), true],
+    ])('leaves %s unmarked', (_name, bin, isGhost) => {
+      show(bin, undefined, isGhost);
+      expect(screen.queryByTestId('foot-hold-badge')).not.toBeInTheDocument();
+    });
+
+    it('shows only the resting badge on a bin that rests on another', () => {
+      const upper = { ...linkedAt(0.5, 2), id: binId('upper'), layerId: upperLayer.id };
+      show(upper, [defaultBin, upper]);
+      expect(screen.getByTestId('resting-badge')).toBeInTheDocument();
+      expect(screen.queryByTestId('foot-hold-badge')).not.toBeInTheDocument();
+    });
+  });
+
   describe('slant badge', () => {
     const SLANT = { angleDeg: 45, side: 'back' as const };
     const seed = (bins: BinType[]): void => {

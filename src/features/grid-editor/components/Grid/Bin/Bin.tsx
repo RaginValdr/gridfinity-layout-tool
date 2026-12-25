@@ -11,6 +11,7 @@ import { isBinLocked } from '@/shared/utils/binLocation';
 import { formatHeightUnits } from '@/shared/utils/heightUnits';
 import { getRestingStack, getUnevenlySupported } from '@/shared/utils/restingStack';
 import { getSlantIssues } from '@/shared/utils/slantRow';
+import { getFootHoldIssues } from '@/shared/utils/footHold';
 import { placedSlant } from '@/shared/utils/placedSlant';
 import { useLinkedRiseKey } from '@/shared/hooks/useLinkedRiseKey';
 import { getCategoryPatternIndex, getCategoryPatternStyle } from './categoryPatterns';
@@ -131,6 +132,10 @@ function BinComponent({
     (state) => !isGhost && getSlantIssues(state.layout, riseKey).has(bin.id)
   );
 
+  const footHoldIssue = useLayoutStore((state) =>
+    isGhost ? undefined : getFootHoldIssues(state.layout, riseKey).get(bin.id)
+  );
+
   // All heavy grid positioning and pixel sizing calculations are memoized together
   // to prevent recalculation when only UI state (hover, focus, etc.) changes.
   const layoutCalcs = useMemo(
@@ -231,8 +236,9 @@ function BinComponent({
     : restingZ > 0
       ? t('grid.restsAtTitle', { height: restingHeight })
       : '';
+  const footHoldTitle = footHoldIssue ? t(`inspector.footHold.${footHoldIssue}`) : '';
   const binTitle =
-    [bin.label !== '' ? `${dimensionsText} - ${bin.label}` : '', restingTitle]
+    [bin.label !== '' ? `${dimensionsText} - ${bin.label}` : '', restingTitle, footHoldTitle]
       .filter(Boolean)
       .join('\n') || undefined;
 
@@ -289,6 +295,18 @@ function BinComponent({
             <path fillRule="evenodd" d={ICON_PATHS.tallArrow} clipRule="evenodd" />
           </svg>
           <span>{t('grid.restsAtBadge', { height: restingHeight })}</span>
+        </div>
+      )}
+
+      {/* Only a bin on the plate has one, so the resting badge never shares the corner. */}
+      {footHoldIssue && (
+        <div
+          data-testid="foot-hold-badge"
+          className="absolute top-0.5 right-0.5 px-1 py-px rounded-sm pointer-events-none bg-surface/80 text-micro font-medium"
+          style={{ color: 'var(--color-warning)', boxShadow: 'var(--shadow-sm)' }}
+          aria-hidden="true"
+        >
+          {WARNING_ICON}
         </div>
       )}
 
@@ -457,6 +475,7 @@ function BinComponent({
         (category ? t('grid.bin.ariaLabelCategory', { category: category.name }) : '') +
         (restingZ > 0 ? t('grid.bin.ariaLabelRestsAt', { height: restingHeight }) : '') +
         (unevenlySupported ? t('grid.bin.ariaLabelUneven') : '') +
+        (footHoldIssue ? t(`grid.bin.ariaLabelFootHold.${footHoldIssue}`) : '') +
         (isLocked ? t('grid.bin.ariaLabelLocked') : '') +
         (slantSide
           ? t('grid.bin.ariaLabelSlant', { side: t(`binDesigner.overhang.side.${slantSide}`) })
