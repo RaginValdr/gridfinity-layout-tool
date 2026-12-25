@@ -35,8 +35,8 @@ export interface MmPlacement {
   readonly y: GridUnits;
   readonly width: GridUnits;
   readonly depth: GridUnits;
-  /** Null where the box is on half units. */
-  readonly overhang: OverhangConfig | null;
+  /** All sides are 0 where the box is on half units. */
+  readonly overhang: OverhangConfig;
 }
 
 /**
@@ -116,13 +116,12 @@ function axisFits(start: number, size: number, unitMm: number, fixed?: number): 
 
 function toPlacement(x: AxisFit, y: AxisFit): MmPlacement {
   const sides = { left: x.before, right: x.after, front: y.before, back: y.after };
-  const plain = Object.values(sides).every((mm) => mm <= EPS);
   return {
     x: gridUnits(x.at),
     y: gridUnits(y.at),
     width: gridUnits(x.cells),
     depth: gridUnits(y.cells),
-    overhang: plain ? null : { enabled: true, ...sides, feet: false },
+    overhang: { enabled: true, ...sides, feet: false, sizedInMm: true },
   };
 }
 
@@ -179,7 +178,7 @@ export function resolveMmPlacement(bin: Bin, layout: Layout, box: MmBox): MmResu
     .flatMap((x) => fitsY.map((y) => toPlacement(x, y)))
     .map((placement) => ({
       placement,
-      placed: { ...bin, ...placement, overhang: placement.overhang ?? undefined },
+      placed: { ...bin, ...placement },
     }))
     // A design with an overhang of its own is never smaller than that.
     .filter(({ placed }) => sameBox(binMmBox(placed, layout), box));

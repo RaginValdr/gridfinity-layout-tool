@@ -67,8 +67,9 @@ export function useExpandedFootprint(bin: Bin, layout: Layout) {
   const setSide = (side: SlantSide, mm: number): void => {
     const { left, right, front, back } = sides;
     const base: OverhangConfig = own ?? { left, right, front, back, feet: false };
-    const next: OverhangConfig = { ...base, enabled: true, [side]: mm };
-    write(isZero(next) ? null : next);
+    const next: OverhangConfig = { ...base, enabled: true, [side]: mm, sizedInMm: true };
+    // At 0 all round, a bin that was sized by hand can still need the feet that hold it.
+    write(isZero(next) && bin.overhang?.sizedInMm !== true ? null : next);
   };
 
   return {
