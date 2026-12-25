@@ -28,6 +28,63 @@ function draggedSize(size: number, by: number, max: number): number {
   return Math.max(STEP, Math.min(most, Math.round((size + by) / STEP) * STEP));
 }
 
+interface SizeSearch {
+  readonly asked: Size;
+  /** A size to look back to, for one further away than a grid unit. */
+  readonly from: Size;
+  readonly wide: boolean;
+  readonly deep: boolean;
+  /** Where a bin of this size stands. */
+  readonly boxOf: (size: Size) => MmBox;
+}
+
+/**
+ * The size closest to `asked` that the bin can have. Only the axes that are
+ * `wide` or `deep` give way. Null where nothing in reach works.
+ */
+export function closestSize(
+  bin: Bin,
+  layout: Layout,
+  { asked, from, wide, deep, boxOf }: SizeSearch
+): Size | null {
+  const resolve = (size: Size) => resolveMmPlacement(bin, layout, boxOf(size));
+
+  /** The size closest to `size` that works, with only its `axis` changed. */
+  const closest = (size: Size, axis: keyof Size): Size | null => {
+    const reach = Math.max(Math.abs(size[axis] - from[axis]), layout.gridUnitMm);
+    let blocked = false;
+    for (let mm = 0; mm <= reach + EPS; mm += STEP) {
+      for (const value of mm === 0 ? [size[axis]] : [size[axis] - mm, size[axis] + mm]) {
+        const larger = value >= size[axis];
+        if (value < STEP || (larger && blocked)) continue;
+        const next = { ...size, [axis]: value };
+        const { placement, refusal } = resolve(next);
+        if (placement) return next;
+        // What is in the way of this size is in the way of every larger one.
+        if (larger && refusal === 'room') blocked = true;
+      }
+    }
+    return null;
+  };
+
+  if (resolve(asked).placement) return asked;
+  const byWidth = wide ? closest(asked, 'width') : null;
+  const byDepth = deep ? closest(asked, 'depth') : null;
+  if (byWidth && byDepth) {
+    const less = Math.abs(byWidth.width - asked.width) <= Math.abs(byDepth.depth - asked.depth);
+    return less ? byWidth : byDepth;
+  }
+  if (byWidth ?? byDepth) return byWidth ?? byDepth;
+  if (!wide || !deep) return null;
+  // Neither axis alone makes the size work, so they give way one after the other.
+  const first = closest({ ...asked, depth: from.depth }, 'width');
+  return first && closest({ ...first, depth: asked.depth }, 'depth');
+}
+
+function same(a: Size, b: Size): boolean {
+  return Math.abs(a.width - b.width) < EPS && Math.abs(a.depth - b.depth) < EPS;
+}
+
 /**
  * Resizes a bin by the mm that `handle` has moved to the right and to the back.
  * The walls that the handle leaves alone stay where they are. A size that the
@@ -71,50 +128,12 @@ export function resizeByMm(
     width,
     depth,
   });
-  const resolve = (size: Size) => resolveMmPlacement(bin, layout, boxOf(size));
-
-  /** The size closest to `size` that works, with only its `axis` changed. */
-  const closest = (size: Size, axis: keyof Size): Size | null => {
-    const reach = Math.max(Math.abs(size[axis] - start[axis]), layout.gridUnitMm);
-    let blocked = false;
-    for (let mm = 0; mm <= reach + EPS; mm += STEP) {
-      for (const value of mm === 0 ? [size[axis]] : [size[axis] - mm, size[axis] + mm]) {
-        const larger = value >= size[axis];
-        if (value < STEP || (larger && blocked)) continue;
-        const next = { ...size, [axis]: value };
-        const { placement, refusal } = resolve(next);
-        if (placement) return next;
-        // What is in the way of this size is in the way of every larger one.
-        if (larger && refusal === 'room') blocked = true;
-      }
-    }
-    return null;
-  };
-
-  const settle = (): Size | null => {
-    if (resolve(asked).placement) return asked;
-    const byWidth = wide ? closest(asked, 'width') : null;
-    const byDepth = deep ? closest(asked, 'depth') : null;
-    if (byWidth && byDepth) {
-      const less = Math.abs(byWidth.width - asked.width) <= Math.abs(byDepth.depth - asked.depth);
-      return less ? byWidth : byDepth;
-    }
-    if (byWidth ?? byDepth) return byWidth ?? byDepth;
-    if (!wide || !deep) return null;
-    // Neither axis alone makes the size work, so they give way one after the other.
-    const first = closest({ ...asked, depth: start.depth }, 'width');
-    return first && closest({ ...first, depth: asked.depth }, 'depth');
-  };
-
-  const same = (a: Size, b: Size): boolean =>
-    Math.abs(a.width - b.width) < EPS && Math.abs(a.depth - b.depth) < EPS;
-
   if (same(asked, start)) return { box: start, placement: null, adjusted: false };
-  const size = settle();
+  const size = closestSize(bin, layout, { asked, from: start, wide, deep, boxOf });
   if (!size || same(size, start)) return { box: start, placement: null, adjusted: true };
   return {
     box: boxOf(size),
-    placement: resolve(size).placement ?? null,
+    placement: resolveMmPlacement(bin, layout, boxOf(size)).placement ?? null,
     adjusted: !same(size, asked),
   };
 }
