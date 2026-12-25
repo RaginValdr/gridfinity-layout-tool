@@ -255,6 +255,8 @@ Read the red tag over the bin while you drag. It names what is in the way. If yo
 | <Ui k="grid.exceedsDrawerHeight" /> | Use a shorter bin, or a spot with lower bins under it.                     |
 | A bin on a lower layer blocks it    | Pick a spot outside the striped cells, or lower the clearance of that bin. |
 
+A bin with an overhang or in the drawer margin reaches past its cells. The space that its walls take is not free, even when the cells under it look empty.
+
 Next to a taken spot, the bin can also snap to the closest free spot. Hold <kbd>Ctrl</kbd> while you drag to stop the snap.
 
 <Screenshot id="layouts-placing-bins-blocked" alt="The M4 bin is dragged onto Hex keys. With Ctrl held, the snap stops, and a red tag names the collision. On release, M4 goes back to where it was." spec="Clip. Layout editor on desktop. Layout with a 6 by 4 drawer. Drag M4 onto the Hex keys bin and hold. Then hold Ctrl, with a keycap, so the snap stops and the red tag shows. Let go, and hold on M4 back in its spot. Crop to the grid." />
