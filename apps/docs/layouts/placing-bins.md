@@ -21,6 +21,7 @@ sources:
   - src/shared/utils/placedSlant.ts
   - src/shared/utils/footHold.ts
   - src/shared/utils/mmPlacement.ts
+  - src/shared/utils/mmResize.ts
   - src/shared/utils/movedOverhang.ts
   - src/shared/utils/slantRow.ts
   - src/shared/utils/slantRowFill.ts
@@ -94,6 +95,14 @@ Select one bin, and handles show on its edges and corners. Drag a handle to chan
 To change the height, type it in millimeters in <Ui k="common.heightMm" />. Below the field, the inspector shows the same height in height units, and the lowest and the highest height that the bin can have.
 
 <Screenshot id="layouts-placing-bins-resize" alt="A click on the Screwdrivers bin shows its handles. The right edge handle makes it one unit wider. Then the top-right corner handle makes it wider and deeper." spec="Clip. Layout editor on desktop. Layout with a 6 by 3 drawer and a 2 by 1 Screwdrivers bin at the front left, with free cells to its right and behind it. Click the bin, drag the right edge handle out by one cell, then drag the top-right corner handle out by one cell each way. Crop to the grid." />
+
+### Resize a bin in millimeters
+
+The handles go in whole or half grid units. To go in steps of 0.5 mm, turn on <Ui k="sidebar.resizeInMm" /> under <Ui k="sidebar.gridSize" /> in the left panel. While you drag, the grid shows the size that the bin gets.
+
+The bin stops at the wall of the next bin and at the edge of the drawer. The baseplate must hold it on all four sides, so the bin skips a size that doesn't work and takes the closest one that does. For example, a bin that starts on a grid line can't get smaller than one grid unit.
+
+A bin with a saved design keeps its cells, and the rest becomes [overhang](#set-the-overhang-of-one-bin). With the mode off, the handles resize the design itself. A bin that has no [fields in millimeters](#size-a-bin-in-millimeters) still goes in grid units, and so do bins that you resize together.
 
 ## Get a size from a label
 
@@ -178,7 +187,7 @@ The feet must hold the bin on all four sides, so not every start works. If a val
 
 A bin with a saved design keeps its cells, and the rest of the size becomes [overhang](#set-the-overhang-of-one-bin). So it can't get smaller than its design. The design and the other bins that use it stay as they are.
 
-Resizing the bin in grid units clears the size in millimeters. A bin with a custom shape, a bin that extends into the drawer margin and the two bins of a pair don't have these fields.
+You can also [drag the handles](#resize-a-bin-in-millimeters) in millimeters. Resizing the bin in grid units clears the size in millimeters. A bin with a custom shape, a bin that extends into the drawer margin and the two bins of a pair don't have these fields.
 
 ### Move a bin with a size in millimeters
 
