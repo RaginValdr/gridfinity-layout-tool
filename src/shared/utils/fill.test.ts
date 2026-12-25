@@ -1,8 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import { countFillableCells, fillAllWithSize, fillGaps } from '@/shared/utils/fill';
-import { createTestLayout as baseCreateTestLayout } from '@/test/testUtils';
-import type { Layout } from '@/core/types';
-import { binId, categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
+import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
+import { canPlaceBin } from '@/shared/utils/validation';
+import { createTestBin, createTestLayout as baseCreateTestLayout } from '@/test/testUtils';
+import type { Bin, Layout } from '@/core/types';
+import { binId, categoryId, designId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 
 // 6×6 drawer for fill algorithm tests
@@ -695,6 +697,93 @@ describe('fill around slanted bins', () => {
     const covered = result.bins.reduce((sum, b) => sum + b.width * b.depth, 0);
     expect(result.bins.every((b) => b.y >= 2)).toBe(true);
     expect(covered).toBe(8);
+  });
+});
+
+describe('fill around walls past the footprint', () => {
+  afterEach(() => registerLinkedSlantResolver(null));
+
+  const NONE = { left: 0, right: 0, front: 0, back: 0 };
+  const layer = layerId('layer1');
+  const category = categoryId('cat1');
+
+  /** A 1u bin at (1, 1) on a 4 x 4 grid whose walls reach `sides` mm past it. */
+  const layoutWith = (sides: Partial<typeof NONE>, bin: Partial<Bin> = {}): Layout =>
+    baseCreateTestLayout({
+      drawer: { width: gridUnits(4), depth: gridUnits(4), height: heightUnits(9) },
+      bins: [
+        createTestBin({
+          id: binId('reaching'),
+          layerId: layer,
+          x: gridUnits(1),
+          y: gridUnits(1),
+          width: gridUnits(1),
+          depth: gridUnits(1),
+          overhang: { enabled: true, ...NONE, ...sides },
+          ...bin,
+        }),
+      ],
+    });
+  const cells = (bins: readonly Bin[]): string[] =>
+    bins.map((b) => `${b.x},${b.y} ${b.width}x${b.depth}`);
+  const filled = (layout: Layout, half = false): string[] =>
+    cells(fillAllWithSize(layout, layer, half ? 0.5 : 1, half ? 0.5 : 1, category, half).bins);
+
+  it('skips the cell that a wall reaches half a millimeter into', () => {
+    const bins = filled(layoutWith({ right: 0.5 }));
+    expect(bins).toHaveLength(14);
+    expect(bins).not.toContain('2,1 1x1');
+    expect(bins).toContain('0,1 1x1');
+  });
+
+  it('skips cells on every side, and only as far as the walls reach', () => {
+    const bins = filled(layoutWith({ left: 10.5, front: 10.5, back: 42 }));
+    expect(bins).not.toContain('0,1 1x1');
+    expect(bins).not.toContain('1,0 1x1');
+    expect(bins).not.toContain('1,2 1x1');
+    expect(bins).toContain('2,1 1x1');
+    expect(bins).toContain('1,3 1x1');
+  });
+
+  it('uses the free half of a cell in half-grid mode', () => {
+    const bins = filled(layoutWith({ right: 10.5 }), true);
+    expect(bins).not.toContain('2,1 0.5x0.5');
+    expect(bins).toContain('2.5,1 0.5x0.5');
+  });
+
+  it('reads the depth at its own pitch', () => {
+    const layout = { ...layoutWith({ back: 21 }), gridUnitMmY: mm(21) };
+    expect(filled(layout)).toContain('1,3 1x1');
+    expect(filled(layout)).not.toContain('1,2 1x1');
+  });
+
+  it("counts the overhang of a bin's linked design", () => {
+    registerLinkedSlantResolver(() => ({
+      width: 1,
+      depth: 1,
+      overhangMm: { ...NONE, right: 10.5 },
+    }));
+    const layout = layoutWith({}, { overhang: undefined, linkedDesignId: designId('d1') });
+    expect(filled(layout)).not.toContain('2,1 1x1');
+  });
+
+  it('fills gaps with bins that placement accepts, and counts the same cells', () => {
+    // The walls reach into three cells: to the right, to the back and the corner between.
+    const layout = layoutWith({ right: 10.5, back: 31.5 });
+    const { bins } = fillGaps(layout, layer, category, 4);
+    const area = bins.reduce((sum, b) => sum + b.width * b.depth, 0);
+    expect(area).toBe(12);
+    expect(countFillableCells(layout, layer, false)).toBe(12);
+    for (const bin of bins) {
+      const others = { ...layout, bins: [...layout.bins, ...bins.filter((b) => b !== bin)] };
+      expect(canPlaceBin(bin, layer, others)).toEqual({ valid: true });
+    }
+  });
+
+  it('fills a layer with no overhang as before', () => {
+    const plain = layoutWith({}, { overhang: undefined });
+    expect(filled(plain)).toHaveLength(15);
+    expect(filled(layoutWith({}))).toEqual(filled(plain));
   });
 });
 
