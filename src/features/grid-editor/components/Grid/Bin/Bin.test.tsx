@@ -424,6 +424,37 @@ describe('Bin', () => {
     });
   });
 
+  describe('overlapping walls badge', () => {
+    const wide: BinType = {
+      ...defaultBin,
+      overhang: { enabled: true, left: 0, right: 0, front: 0, back: 10.5 },
+    };
+    const seed = (y: number): void => {
+      const { layout } = useLayoutStore.getState();
+      const other = {
+        ...defaultBin,
+        id: binId('other'),
+        y: gridUnits(defaultBin.y + defaultBin.depth + y),
+      };
+      useLayoutStore.setState({
+        layout: { ...layout, layers: [defaultLayer], bins: [wide, other] },
+      });
+    };
+
+    it('marks a bin whose walls stand in the next one', () => {
+      seed(0);
+      render(<Bin {...defaultProps} bin={wide} />);
+      expect(screen.getByLabelText('Walls overlap another bin')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /, walls overlap another bin/ })).toBeVisible();
+    });
+
+    it('leaves a bin with room unmarked', () => {
+      seed(1);
+      render(<Bin {...defaultProps} bin={wide} />);
+      expect(screen.queryByLabelText('Walls overlap another bin')).not.toBeInTheDocument();
+    });
+  });
+
   describe('print split indicator', () => {
     it('shows split badge when bin exceeds print bed size', () => {
       // Set up a bin larger than max grid units (256mm / 42mm ≈ 6 units)
