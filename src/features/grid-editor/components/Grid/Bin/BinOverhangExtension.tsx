@@ -1,9 +1,9 @@
 /**
  * Visual extension of a bin past its grid footprint.
  *
- * Covers both sources of overhang (see `@/shared/utils/drawerMargin`): the
- * drawer-fit margin a bin claims on padded drawer edges, and an explicit
- * per-placement overhang authored by "Expand to Fit". Rendered as a
+ * Covers every source of overhang (see `placedSides`): the drawer-fit margin a
+ * bin claims on padded drawer edges, an explicit per-placement overhang authored
+ * by "Expand to Fit", and the linked design's own. Rendered as a
  * `pointer-events: none` child behind the bin's own background (negative insets
  * + `zIndex: -1`): the portion over the bin is hidden by its background (same
  * color), only the extension slice shows, and the bin's label/badges stay on
@@ -22,7 +22,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store';
 import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
 import { grownShapeClipPath } from '@/shared/utils/binShapeOutline';
-import { binOverhangSides } from '@/shared/utils/drawerMargin';
+import { placedSides } from '@/shared/utils/placedBody';
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { Bin, Drawer } from '@/core/types';
 import type { CategoryPatternStyle } from './categoryPatterns';
@@ -71,7 +71,7 @@ export function BinOverhangExtension({
   const clipId = `bin-overhang-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   const linkedId = bin.linkedDesignId;
-  const sides = binOverhangSides(
+  const sides = placedSides(
     bin,
     { drawer, baseplateParams, heightUnitMm, lowProfileBase },
     linkedId === undefined ? undefined : designKinds.get(linkedId)
