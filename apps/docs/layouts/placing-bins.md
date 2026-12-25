@@ -23,6 +23,7 @@ sources:
   - src/shared/utils/mmPlacement.ts
   - src/shared/utils/mmResize.ts
   - src/shared/utils/movedOverhang.ts
+  - src/shared/utils/wallSnap.ts
   - src/shared/utils/slantRow.ts
   - src/shared/utils/slantRowFill.ts
   - src/shared/utils/validationPlacement.ts
@@ -48,7 +49,7 @@ This is where a drawer plan takes shape. In the layout editor of the Gridfinity 
 
 Drag across the empty cells you want the bin to cover. The bin appears and stays selected, so you can edit it right away. It gets the height of the active layer and the active category.
 
-If the area touches another bin, the Layout Tool makes the new bin smaller so that it fits. To stop this snap, hold <kbd>Ctrl</kbd> while you drag.
+If the area touches another bin, the Layout Tool makes the new bin smaller so that it fits. To stop this snap, hold <kbd>Ctrl</kbd> while you drag. Next to a bin with a size in millimeters, the new bin [starts at its wall](#put-a-bin-against-a-wall).
 
 <Screenshot id="layouts-placing-bins-draw" alt="A drag across four empty cells draws a 2 by 2 bin, and the new bin stays selected. A second drag takes in a corner of that bin, so the next bin snaps to the free cells." spec="Clip. Layout editor on desktop. Layout with a 6 by 4 drawer, four bins on the left and an empty area on the right. Drag across an empty 2 by 2 area. Then drag across an area that overlaps a corner of the new bin. Crop to the grid." />
 
@@ -189,9 +190,21 @@ A bin with a saved design keeps its cells, and the rest of the size becomes [ove
 
 You can also [drag the handles](#resize-a-bin-in-millimeters) in millimeters. Resizing the bin in grid units clears the size in millimeters. A bin with a custom shape, a bin that extends into the drawer margin and the two bins of a pair don't have these fields.
 
+### Put a bin against a wall
+
+A bin with a size in millimeters or an overhang can end inside a tile. The next bin takes the rest of that tile: draw it, drag it there, or resize it with a handle, and it snaps to the wall. For example, a bin that you draw to the right of a 52.5 mm bin starts at 52.5 mm. While you drag, the grid shows where the bin goes.
+
+- A new bin gets the closest size that the baseplate can hold. One tile beside the 52.5 mm bin has 31.5 mm left, which is held on one side only, so the bin gets 39.5 mm and a foot in the next tile.
+- A bin that you move keeps its size. Drag it away from the wall, and a bin of whole or half units goes back onto the grid.
+- A handle takes one side of the bin to the wall. The other sides stay where they are.
+
+Hold <kbd>Ctrl</kbd> while you drag to stop the snap. A bin that you draw or resize next to bins without an overhang stays on whole and half units.
+
+These stay on whole and half units as well: bins with a custom shape, the two bins of a pair, bins that you move or resize together, copies, bins from the stash and the size brush. A bin with a saved design moves to a wall only if its cells can stand there, and its handles resize the design in grid units.
+
 ### Move a bin with a size in millimeters
 
-The bin keeps its size, however you move it. It still moves in whole or half units. To place it more exactly, use <Ui k="inspector.mmPlacement.x" /> and <Ui k="inspector.mmPlacement.y" />.
+The bin keeps its size, however you move it. It still moves in whole or half units, or up to [the wall of another bin](#put-a-bin-against-a-wall). To place it more exactly, use <Ui k="inspector.mmPlacement.x" /> and <Ui k="inspector.mmPlacement.y" />.
 
 At the edge of the drawer or beside another bin, the bin grows to the other side if it has room there. For example, a 52.5 mm bin that reaches 10.5 mm past the right side of its cell reaches past the left side once it stands against the right edge. Its feet follow its new place.
 
