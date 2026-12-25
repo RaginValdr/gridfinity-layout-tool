@@ -494,6 +494,38 @@ describe('usePrintList', () => {
     });
   });
 
+  describe('a linked design whose feet do not hold every bin', () => {
+    const LONG = designId('d-long');
+    const place = (x: number): Bin =>
+      createTestBin({ x: gridUnits(x), width: gridUnits(2), linkedDesignId: LONG });
+
+    beforeEach(() => {
+      localStorage.clear();
+      resetCustomBinsCache();
+      upsertRegistryEntry({
+        id: LONG,
+        name: 'Long',
+        width: 2,
+        depth: 1,
+        height: 3,
+        updatedAt: '2026-11-12T00:00:00.000Z',
+        feet: { halfSockets: false, latticeX: 'grid', latticeY: 'grid' },
+      });
+    });
+
+    it('lists the bin that prints on half sockets apart from the others', () => {
+      useLayoutStore.setState({ layout: createTestLayout([place(0), place(2), place(4.5)]) });
+      const { result } = renderHook(() => usePrintList());
+      expect(result.current.rows.map((row) => row.binIds.length).sort()).toEqual([1, 2]);
+    });
+
+    it('keeps one row while its own feet hold them all', () => {
+      useLayoutStore.setState({ layout: createTestLayout([place(0), place(2), place(4)]) });
+      const { result } = renderHook(() => usePrintList());
+      expect(result.current.rows).toHaveLength(1);
+    });
+  });
+
   describe('categories', () => {
     it('returns categories from layout', () => {
       const { result } = renderHook(() => usePrintList());
