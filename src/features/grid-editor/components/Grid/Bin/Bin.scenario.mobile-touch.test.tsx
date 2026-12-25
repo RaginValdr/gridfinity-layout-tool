@@ -456,7 +456,10 @@ describe('Mobile Touch Interactions', () => {
         });
       });
 
-      expect(mockStartResize).toHaveBeenCalledWith(testBin.id, 'se', expect.any(Number));
+      expect(mockStartResize).toHaveBeenCalledWith(testBin.id, 'se', expect.any(Number), {
+        clientX: 200,
+        clientY: 200,
+      });
     });
   });
 

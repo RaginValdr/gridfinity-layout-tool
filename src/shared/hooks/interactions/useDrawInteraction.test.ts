@@ -56,6 +56,7 @@ describe('useDrawInteraction', () => {
 
     return {
       getGridCoords: vi.fn(() => null),
+      getMmCoords: vi.fn(() => null),
       clampCoords: vi.fn((c: Coord) => c),
       isInBounds: vi.fn(() => true),
       gridRef: mockGridRef,

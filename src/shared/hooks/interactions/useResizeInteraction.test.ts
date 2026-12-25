@@ -19,6 +19,7 @@ const L1 = layerId('layer1');
 function context(layout: Layout): InteractionContext {
   return {
     getGridCoords: vi.fn(() => null),
+    getMmCoords: vi.fn(() => null),
     clampCoords: vi.fn((c: Coord) => c),
     isInBounds: vi.fn(() => true),
     gridRef: { current: null },

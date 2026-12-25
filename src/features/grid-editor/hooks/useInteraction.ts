@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useCallback, useRef, useMemo } from 'react';
 import type { RefObject } from 'react';
-import type { BinId, Coord, ResizeHandle } from '@/core/types';
+import type { Coord } from '@/core/types';
 import { useLayoutStore, useSelectionStore, useInteractionStore } from '@/core/store';
 import { batch } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
@@ -20,6 +20,7 @@ import type {
   DragStartArgs,
   ResizeStartArgs,
   StagingDragStartArgs,
+  PointerMm,
 } from '@/shared/hooks/interactions/types';
 
 /**
@@ -93,7 +94,7 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
   const capturedPointerRef = useRef<{ element: HTMLElement; pointerId: number } | null>(null);
   // Track Ctrl key state for disabling smart snap
   const ctrlKeyRef = useRef(false);
-  const { getGridCoords, clampCoords, isInBounds } = useGridCoords(gridRef);
+  const { getGridCoords, getMmCoords, clampCoords, isInBounds } = useGridCoords(gridRef);
   const { updateInteraction } = useCollabPresence();
   const interaction = useInteractionStore((state) => state.interaction);
   const setInteraction = useInteractionStore((state) => state.setInteraction);
@@ -112,6 +113,7 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
   const interactionContext: InteractionContext = useMemo(
     () => ({
       getGridCoords,
+      getMmCoords,
       clampCoords,
       isInBounds,
       gridRef,
@@ -135,6 +137,7 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
     }),
     [
       getGridCoords,
+      getMmCoords,
       clampCoords,
       isInBounds,
       gridRef,
@@ -192,8 +195,8 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
 
   // Start resizing bins (single or multiple)
   // Uses ref to always access current resizeMode handlers
-  const startResize = useCallback((binId: BinId, handle: ResizeHandle, pointerId?: number) => {
-    resizeModeRef.current.start(binId, handle, pointerId);
+  const startResize = useCallback((...args: ResizeStartArgs) => {
+    resizeModeRef.current.start(...args);
   }, []);
 
   // Cancel current interaction
@@ -241,11 +244,16 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
     // Drag, resize, and stagingDrag ARE throttled because they involve heavy validation
     // Uses refs to always access current handlers (avoids stale closures)
     const processHeavyMove = throttleRAF(
-      (coords: Coord, clamped: Coord, currentInteraction: typeof interaction) => {
+      (
+        coords: Coord,
+        clamped: Coord,
+        pointer: PointerMm | null,
+        currentInteraction: typeof interaction
+      ) => {
         if (currentInteraction.type === 'drag') {
           dragModeRef.current.handleMove(coords, clamped);
         } else if (currentInteraction.type === 'resize') {
-          resizeModeRef.current.handleMove(coords, clamped);
+          resizeModeRef.current.handleMove(coords, clamped, pointer);
         } else if (currentInteraction.type === 'stagingDrag') {
           stagingDragModeRef.current.handleMove(coords, clamped);
         }
@@ -271,7 +279,7 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
         drawModeRef.current.handleMove(coords, clamped);
       } else {
         // Drag, resize, stagingDrag involve heavy validation - throttle to RAF
-        processHeavyMove(coords, clamped, interaction);
+        processHeavyMove(coords, clamped, getMmCoords(e.clientX, e.clientY), interaction);
       }
     };
 
@@ -355,7 +363,7 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
     // Mode handlers are accessed via refs (drawModeRef, dragModeRef, etc.) so they're
     // always current. The refs are updated on every render, allowing this effect to
     // have minimal deps while still using current handler implementations.
-  }, [interaction, setInteraction, setDropTarget, getGridCoords, clampCoords]);
+  }, [interaction, setInteraction, setDropTarget, getGridCoords, getMmCoords, clampCoords]);
 
   // Track Ctrl key state for smart snap override (hold Ctrl to disable snapping).
   // Reset on blur/visibilitychange to prevent stale state when tab loses focus

@@ -779,9 +779,18 @@ describe('Bin', () => {
       render(<Bin {...defaultProps} isSelected={true} />);
 
       const resizeHandle = screen.getByTestId('resize-handle-se');
-      fireEvent.pointerDown(resizeHandle, { button: 0, isPrimary: true, pointerId: 5 });
+      fireEvent.pointerDown(resizeHandle, {
+        button: 0,
+        isPrimary: true,
+        pointerId: 5,
+        clientX: 12,
+        clientY: 34,
+      });
 
-      expect(mockOnStartResize).toHaveBeenCalledWith('test-bin-1', 'se', 5);
+      expect(mockOnStartResize).toHaveBeenCalledWith('test-bin-1', 'se', 5, {
+        clientX: 12,
+        clientY: 34,
+      });
     });
 
     it('hides resize handles during interaction', () => {

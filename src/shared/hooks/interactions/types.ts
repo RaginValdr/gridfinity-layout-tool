@@ -26,6 +26,12 @@ export interface PaintSize {
   depth: number;
 }
 
+/** Where the pointer is, in mm from the front-left corner of the grid. */
+export interface PointerMm {
+  readonly x: number;
+  readonly y: number;
+}
+
 /**
  * Shared context passed to all mode-specific interaction hooks.
  * Contains all dependencies needed for interaction processing.
@@ -36,6 +42,7 @@ export interface PaintSize {
 export interface InteractionContext {
   // Grid utilities from useGridCoords
   getGridCoords: (clientX: number, clientY: number) => Coord | null;
+  getMmCoords: (clientX: number, clientY: number) => PointerMm | null;
   clampCoords: (coord: Coord) => Coord;
   isInBounds: (coord: Coord) => boolean;
   gridRef: RefObject<HTMLDivElement | null>;
@@ -107,7 +114,7 @@ export interface ModeHandlers<TStart extends unknown[] = []> {
   /** Initialize the interaction */
   start: (...args: TStart) => void;
   /** Process pointer movement during interaction */
-  handleMove: (coords: Coord, clamped: Coord) => void;
+  handleMove: (coords: Coord, clamped: Coord, pointer?: PointerMm | null) => void;
   /** Complete the interaction on pointer up */
   handleUp: () => void;
 }
@@ -129,7 +136,13 @@ export type DragStartArgs = [
 /**
  * Resize mode start parameters.
  */
-export type ResizeStartArgs = [binId: BinId, handle: ResizeHandle, pointerId?: number];
+export type ResizeStartArgs = [
+  binId: BinId,
+  handle: ResizeHandle,
+  pointerId?: number,
+  /** Where the pointer took hold of the handle. */
+  at?: { readonly clientX: number; readonly clientY: number },
+];
 
 /**
  * Staging drag mode start parameters.

@@ -1,4 +1,5 @@
-import type { Bin as BinType, Category, Drawer, ResizeHandle, BinId } from '@/core/types';
+import type { Bin as BinType, Category, Drawer, BinId } from '@/core/types';
+import type { ResizeStartArgs } from '@/shared/hooks/interactions/types';
 
 export interface BinProps {
   bin: BinType;
@@ -16,7 +17,7 @@ export interface BinProps {
     duplicate?: boolean,
     swapMode?: boolean
   ) => void;
-  onStartResize: (binId: BinId, handle: ResizeHandle, pointerId?: number) => void;
+  onStartResize: (...args: ResizeStartArgs) => void;
 }
 
 /**

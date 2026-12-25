@@ -131,6 +131,24 @@ describe('useGridCoords', () => {
     });
   });
 
+  describe('getMmCoords', () => {
+    it('measures from the front-left corner of the grid, without snapping', () => {
+      const { result } = renderHook(() => useGridCoords(createMockGridRef(10, 20)));
+      // 32 px and the gap make a tile of 42 mm.
+      const at = result.current.getMmCoords(10 + 33 * 1.25, 20 + 264 - 33 * 0.5);
+      expect(at?.x).toBeCloseTo(52.5);
+      expect(at?.y).toBeCloseTo(21);
+    });
+
+    it('uses the depth of a tile that is not square', () => {
+      const { layout } = useLayoutStore.getState();
+      useLayoutStore.setState({ layout: { ...layout, gridUnitMm: mm(42), gridUnitMmY: mm(21) } });
+      const { result } = renderHook(() => useGridCoords(createMockGridRef()));
+      const row = result.current.cellSizeY + 1;
+      expect(result.current.getMmCoords(0, 264 - row)?.y).toBeCloseTo(21);
+    });
+  });
+
   describe('half-bin mode', () => {
     it('snaps to half-unit increments when enabled', () => {
       const gridRef = createMockGridRef(0, 0);
