@@ -78,7 +78,7 @@ export function placedBinExport(
 }
 
 /** The feet that hold a bin of this design where it stands. */
-function placedFeet(
+export function placedFeet(
   bin: Bin,
   params: BinParams,
   layout: PlacementLayout,
