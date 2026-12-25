@@ -4524,6 +4524,8 @@
   "inspector.empty.mobileStep3": "Klepni na mřížku pro umístění",
   "inspector.empty.title": "Není vybrán žádný bin",
   "inspector.expandedFootprint": "Rozšířená plocha",
+  "inspector.expandedFootprint.fromDesign": "Z návrhu. Když změníte některou stranu, dostane tento bin vlastní přesah s rovnými stěnami a bez nožiček pod ním.",
+  "inspector.expandedFootprint.sideAria": "{side}, přesah v mm",
   "inspector.expandedFootprint.sides": "{left} vlevo · {right} vpravo · {front} vpředu · {back} vzadu",
   "inspector.extendToMargin": "Rozšířit do okraje zásuvky",
   "inspector.extendToMargin.hint": "Vyplní zásuvkový okraj základní desky na každé hraně zásuvky, které se dotýká.",

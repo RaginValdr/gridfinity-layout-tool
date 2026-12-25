@@ -595,6 +595,8 @@
   "inspector.slant.matchRow": "რიგის გათანაბრება",
   "inspector.expandedFootprint": "გაფართოებული კონტური",
   "inspector.expandedFootprint.sides": "მარცხნივ {left} · მარჯვნივ {right} · წინ {front} · უკან {back}",
+  "inspector.expandedFootprint.fromDesign": "დიზაინიდან. თუ რომელიმე მხარეს შეცვლი, ეს ყუთი საკუთარ გადმონაშვერს მიიღებს, სწორი კედლებით და ქვემოთ ფეხების გარეშე.",
+  "inspector.expandedFootprint.sideAria": "{side}, გადმონაშვერი მმ-ში",
   "inspector.maxPropertiesReached": "მიღწეულია თვისებების მაქსიმუმი: {max}",
   "inspector.moreCount": "კიდევ +{count}",
   "inspector.newPropertyName": "ახალი თვისების სახელი",

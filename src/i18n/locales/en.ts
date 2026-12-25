@@ -777,6 +777,9 @@ const en: Record<string, string> = {
   'inspector.slant.matchRow': 'Match row',
   'inspector.expandedFootprint': 'Expanded footprint',
   'inspector.expandedFootprint.sides': '{left} left · {right} right · {front} front · {back} back',
+  'inspector.expandedFootprint.sideAria': '{side}, overhang in mm',
+  'inspector.expandedFootprint.fromDesign':
+    'From its design. If you change a side, this bin gets its own overhang, with straight walls and no feet under it.',
   'inspector.maxPropertiesReached': 'Maximum {max} properties reached',
   'inspector.moreCount': '+{count} more',
   'inspector.newPropertyName': 'New property name',

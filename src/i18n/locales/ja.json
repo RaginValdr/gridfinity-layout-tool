@@ -4322,6 +4322,8 @@
   "inspector.empty.mobileStep3": "グリッドをタップして配置",
   "inspector.empty.title": "ビンが選択されていません",
   "inspector.expandedFootprint": "拡張後の外形",
+  "inspector.expandedFootprint.fromDesign": "デザインの設定です。いずれかの面を変更すると、このビンだけのオーバーハングになり、壁はまっすぐで、その下に脚は付きません。",
+  "inspector.expandedFootprint.sideAria": "{side}、オーバーハング (mm)",
   "inspector.expandedFootprint.sides": "{left} 左 · {right} 右 · {front} 前 · {back} 後",
   "inspector.extendToMargin": "ドロワーの余白まで拡張",
   "inspector.extendToMargin.hint": "ベースプレートのドロワー調整余白を、接するすべてのドロワー端で埋めます。",

@@ -4423,6 +4423,8 @@
   "inspector.empty.mobileStep3": "Touchez la grille pour placer",
   "inspector.empty.title": "Aucun bin sélectionné",
   "inspector.expandedFootprint": "Emprise étendue",
+  "inspector.expandedFootprint.fromDesign": "Selon son modèle. Si vous modifiez un côté, ce bin reçoit son propre débord, avec des parois droites et sans pieds dessous.",
+  "inspector.expandedFootprint.sideAria": "{side}, débord en mm",
   "inspector.expandedFootprint.sides": "{left} gauche · {right} droite · {front} avant · {back} arrière",
   "inspector.extendToMargin": "Étendre dans la marge du tiroir",
   "inspector.extendToMargin.hint": "Comble la marge d'ajustement de la platine de base sur chaque bord du tiroir touché.",

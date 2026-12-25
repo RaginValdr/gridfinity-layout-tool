@@ -438,8 +438,8 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
         {/* Extend into drawer margin (Labs) — only when the bin abuts a padded edge */}
         <ExtendToMarginToggle bin={bin} layout={layout} variant={variant} />
 
-        {/* Explicit per-placement overhang, when the bin carries one */}
-        <ExpandedFootprint bin={bin} layout={layout} />
+        {/* How far the bin reaches past its cells, per side */}
+        <ExpandedFootprint key={`overhang:${bin.id}`} bin={bin} layout={layout} variant={variant} />
 
         <BinSlantSection key={`slant:${bin.id}`} bin={bin} layout={layout} variant={variant} />
 

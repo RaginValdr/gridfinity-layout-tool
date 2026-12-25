@@ -4322,6 +4322,8 @@
   "inspector.empty.mobileStep3": "点按网格进行放置",
   "inspector.empty.title": "未选中收纳盒",
   "inspector.expandedFootprint": "扩展后的外形",
+  "inspector.expandedFootprint.fromDesign": "来自设计。更改任意一侧后，此收纳盒会有自己的外伸，侧壁竖直，下方没有脚。",
+  "inspector.expandedFootprint.sideAria": "{side}，外伸（mm）",
   "inspector.expandedFootprint.sides": "{left} 左 · {right} 右 · {front} 前 · {back} 后",
   "inspector.extendToMargin": "延伸至抽屉留边",
   "inspector.extendToMargin.hint": "在它接触到的每条抽屉边缘上，填满底板的抽屉贴合留边。",
