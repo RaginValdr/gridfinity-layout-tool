@@ -1,6 +1,7 @@
 import type { BinId } from '@gridfinity/branded-types';
 import type { Coord, Rect } from './layout';
 import type { ValidationReason, BlockingInfo } from './validation';
+import type { OverhangConfig } from './overhang';
 import type { SlantConfig } from './slant';
 export type ResizeHandle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 
@@ -50,6 +51,21 @@ export interface SwapTarget {
   };
 }
 
+/** A resize that can end between the cells of the grid. In mm from its front-left corner. */
+export interface MmResize {
+  /** Where the pointer took hold of the handle. */
+  readonly grabbed: { readonly x: number; readonly y: number };
+  /** The space that the bin takes up now. */
+  readonly box: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly depth: number;
+  };
+  /** How far the box reaches past `currentRects`. Absent while the size has not changed. */
+  readonly overhang?: OverhangConfig;
+}
+
 export type Interaction =
   | {
       type: 'draw';
@@ -89,6 +105,8 @@ export type Interaction =
       invalidReason?: ValidationReason;
       /** Details about what's blocking the resize */
       blockingInfo?: BlockingInfo;
+      /** Set while the handle follows the pointer in mm instead of in grid units. */
+      mm?: MmResize;
     }
   | {
       type: 'stagingDrag';
