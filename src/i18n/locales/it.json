@@ -4425,7 +4425,7 @@
   "inspector.empty.mobileStep3": "Tocca sulla griglia per posizionare",
   "inspector.empty.title": "Nessun bin selezionato",
   "inspector.expandedFootprint": "Impronta estesa",
-  "inspector.expandedFootprint.fromDesign": "Dal suo design. Se cambi un lato, questo bin riceve una sporgenza propria, con pareti dritte e senza piedi sotto.",
+  "inspector.expandedFootprint.fromDesign": "Dal suo design. Se cambi un lato, questo bin riceve una sporgenza propria, con pareti dritte.",
   "inspector.expandedFootprint.sideAria": "{side}, sporgenza in mm",
   "inspector.expandedFootprint.sides": "{left} sinistra · {right} destra · {front} davanti · {back} dietro",
   "inspector.extendToMargin": "Estendi nel margine del cassetto",

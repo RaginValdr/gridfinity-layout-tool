@@ -4627,7 +4627,7 @@
   "inspector.empty.mobileStep3": "Dotknij siatki, aby umieścić",
   "inspector.empty.title": "Nie wybrano bina",
   "inspector.expandedFootprint": "Powiększony obszar",
-  "inspector.expandedFootprint.fromDesign": "Z projektu. Jeśli zmienisz jedną stronę, ten bin dostanie własny nawis, z prostymi ściankami i bez stopek pod spodem.",
+  "inspector.expandedFootprint.fromDesign": "Z projektu. Jeśli zmienisz jedną stronę, ten bin dostanie własny nawis, z prostymi ściankami.",
   "inspector.expandedFootprint.sideAria": "{side}, nawis w mm",
   "inspector.expandedFootprint.sides": "{left} lewo · {right} prawo · {front} przód · {back} tył",
   "inspector.extendToMargin": "Rozszerz na margines szuflady",

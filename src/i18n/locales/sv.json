@@ -4425,7 +4425,7 @@
   "inspector.empty.mobileStep3": "Tryck på rutnätet för att placera",
   "inspector.empty.title": "Inget fack markerat",
   "inspector.expandedFootprint": "Utökad yta",
-  "inspector.expandedFootprint.fromDesign": "Från designen. Om du ändrar en sida får den här binen ett eget överhäng, med raka väggar och utan fötter under.",
+  "inspector.expandedFootprint.fromDesign": "Från designen. Om du ändrar en sida får den här binen ett eget överhäng, med raka väggar.",
   "inspector.expandedFootprint.sideAria": "{side}, överhäng i mm",
   "inspector.expandedFootprint.sides": "{left} vänster · {right} höger · {front} fram · {back} bak",
   "inspector.extendToMargin": "Utöka in i lådmarginalen",

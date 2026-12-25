@@ -4425,7 +4425,7 @@
   "inspector.empty.mobileStep3": "Tik op het raster om te plaatsen",
   "inspector.empty.title": "Geen bin geselecteerd",
   "inspector.expandedFootprint": "Uitgebreide voetafdruk",
-  "inspector.expandedFootprint.fromDesign": "Uit het ontwerp. Als je een kant wijzigt, krijgt deze bin een eigen overhang, met rechte wanden en zonder voetjes eronder.",
+  "inspector.expandedFootprint.fromDesign": "Uit het ontwerp. Als je een kant wijzigt, krijgt deze bin een eigen overhang, met rechte wanden.",
   "inspector.expandedFootprint.sideAria": "{side}, overhang in millimeters",
   "inspector.expandedFootprint.sides": "{left} links · {right} rechts · {front} voor · {back} achter",
   "inspector.extendToMargin": "Uitbreiden tot de lademarge",

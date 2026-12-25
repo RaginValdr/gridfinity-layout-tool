@@ -4324,7 +4324,7 @@
   "inspector.empty.mobileStep3": "그리드를 탭하여 배치",
   "inspector.empty.title": "선택된 수납통 없음",
   "inspector.expandedFootprint": "확장된 외형",
-  "inspector.expandedFootprint.fromDesign": "디자인 설정입니다. 한쪽을 바꾸면 이 수납통만의 오버행이 생기며, 벽은 곧고 그 아래에 발이 없습니다.",
+  "inspector.expandedFootprint.fromDesign": "디자인 설정입니다. 한쪽을 바꾸면 이 수납통만의 오버행이 생기며, 벽은 곧습니다.",
   "inspector.expandedFootprint.sideAria": "{side}, 오버행(mm)",
   "inspector.expandedFootprint.sides": "{left} 왼쪽 · {right} 오른쪽 · {front} 앞 · {back} 뒤",
   "inspector.extendToMargin": "서랍 여백까지 확장",

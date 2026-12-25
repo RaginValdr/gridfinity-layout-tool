@@ -4627,7 +4627,7 @@
   "inspector.empty.mobileStep3": "Торкніться сітки, щоб розмістити",
   "inspector.empty.title": "Жодного біна не вибрано",
   "inspector.expandedFootprint": "Розширена площа",
-  "inspector.expandedFootprint.fromDesign": "З дизайну. Якщо змінити одну сторону, цей бін отримає власний виступ із прямими стінками й без ніжок під ним.",
+  "inspector.expandedFootprint.fromDesign": "З дизайну. Якщо змінити одну сторону, цей бін отримає власний виступ із прямими стінками.",
   "inspector.expandedFootprint.sideAria": "{side}, виступ у мм",
   "inspector.expandedFootprint.sides": "{left} ліво · {right} право · {front} спереду · {back} позаду",
   "inspector.extendToMargin": "Розширити в поле шухляди",

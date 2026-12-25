@@ -4425,7 +4425,7 @@
   "inspector.empty.mobileStep3": "Toca la cuadrícula para colocar",
   "inspector.empty.title": "Ningún bin seleccionado",
   "inspector.expandedFootprint": "Huella ampliada",
-  "inspector.expandedFootprint.fromDesign": "De su diseño. Si cambias un lado, este bin recibe su propio voladizo, con paredes rectas y sin pies debajo.",
+  "inspector.expandedFootprint.fromDesign": "De su diseño. Si cambias un lado, este bin recibe su propio voladizo, con paredes rectas.",
   "inspector.expandedFootprint.sideAria": "{side}, voladizo en mm",
   "inspector.expandedFootprint.sides": "{left} izquierda · {right} derecha · {front} frente · {back} atrás",
   "inspector.extendToMargin": "Extender hasta el margen del cajón",

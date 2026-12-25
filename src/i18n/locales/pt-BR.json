@@ -4425,7 +4425,7 @@
   "inspector.empty.mobileStep3": "Toque na grade para posicionar",
   "inspector.empty.title": "Nenhum bin selecionado",
   "inspector.expandedFootprint": "Área ampliada",
-  "inspector.expandedFootprint.fromDesign": "Do design. Se você mudar um lado, este bin recebe uma saliência própria, com paredes retas e sem pés embaixo.",
+  "inspector.expandedFootprint.fromDesign": "Do design. Se você mudar um lado, este bin recebe uma saliência própria, com paredes retas.",
   "inspector.expandedFootprint.sideAria": "{side}, saliência em mm",
   "inspector.expandedFootprint.sides": "{left} esquerda · {right} direita · {front} frente · {back} atrás",
   "inspector.extendToMargin": "Estender até a margem da gaveta",

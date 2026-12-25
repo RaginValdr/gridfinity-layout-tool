@@ -4425,7 +4425,7 @@
   "inspector.empty.mobileStep3": "Tippe auf das Raster zum Platzieren",
   "inspector.empty.title": "Kein Bin ausgewählt",
   "inspector.expandedFootprint": "Erweiterte Grundfläche",
-  "inspector.expandedFootprint.fromDesign": "Aus dem Design. Wenn du eine Seite änderst, bekommt dieser Bin einen eigenen Überstand mit geraden Wänden und ohne Füße darunter.",
+  "inspector.expandedFootprint.fromDesign": "Aus dem Design. Wenn du eine Seite änderst, bekommt dieser Bin einen eigenen Überstand mit geraden Wänden.",
   "inspector.expandedFootprint.sideAria": "{side}, Überstand in mm",
   "inspector.expandedFootprint.sides": "{left} links · {right} rechts · {front} vorne · {back} hinten",
   "inspector.extendToMargin": "In den Schubladenrand ausdehnen",
