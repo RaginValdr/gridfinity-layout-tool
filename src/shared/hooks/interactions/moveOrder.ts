@@ -3,6 +3,7 @@ import { gridUnits } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
 import { changeOrder, landUpdates } from '@/shared/utils/changeOrder';
 import { pairPartner } from '@/shared/utils/binPairs';
+import { lastingOverhang } from '@/shared/utils/movedOverhang';
 import type { SlantLayout } from '@/shared/utils/placedSlant';
 
 /**
@@ -24,11 +25,14 @@ export function moveOrder(
       .sort((a, b) => along(b) - along(a))
       .map((bin) => {
         // A move drops an explicit overhang, which may be all that held the bin upright.
+        // A size in mm stays, though maybe on other sides.
         const { overhang: _dropped, ...moved } = bin;
+        const overhang = lastingOverhang(bin);
         return {
           bin,
           to: {
             ...moved,
+            ...(overhang ? { overhang } : {}),
             x: gridUnits(bin.x + deltaX),
             y: gridUnits(bin.y + deltaY),
             layerId: layerId ?? bin.layerId,

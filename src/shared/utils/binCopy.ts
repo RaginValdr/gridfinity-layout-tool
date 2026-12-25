@@ -1,8 +1,9 @@
 import type { Bin, BinId, LayerId, Layout, ValidationResult } from '@/core/types';
 import { binId, gridUnits } from '@/core/types';
 import { pairPartner } from './binPairs';
+import { lastingOverhang } from './movedOverhang';
 import { generateUUID } from './uuid';
-import { canPlaceBin } from './validation';
+import { canPlaceBin, overhangAfterMove } from './validation';
 
 export type BinCopyFields = Omit<Bin, 'id' | 'locked' | 'pairId' | 'pairRole'>;
 
@@ -26,12 +27,14 @@ export function binCopyFields(source: Bin): BinCopyFields {
 /**
  * Copies of bins that go down together, as a drag places them. Both halves of a
  * pair make a new pair. A copy drops an explicit overhang, as a move does: it
- * is only right where it was computed.
+ * is only right where it was computed. One that was sized by hand keeps its size.
  */
 export function copiesTogether(bins: readonly Bin[]): Omit<Bin, 'id'>[] {
   const pairIds = new Map<string, string>();
   return bins.map((bin) => {
-    const { overhang: _overhang, ...fields } = binCopyFields(bin);
+    const { overhang: _overhang, ...plain } = binCopyFields(bin);
+    const overhang = lastingOverhang(bin);
+    const fields = overhang ? { ...plain, overhang } : plain;
     if (bin.pairId === undefined || !pairPartner(bin, bins)) return fields;
     const pairId = pairIds.get(bin.pairId) ?? generateUUID();
     pairIds.set(bin.pairId, pairId);
@@ -51,17 +54,22 @@ export function placeCopies(
   layerId: LayerId,
   layout: Layout
 ): CopyPlacement {
-  const copies = copiesTogether(bins).map((copy) => ({
-    ...copy,
-    layerId,
-    x: gridUnits(copy.x + dx),
-    y: gridUnits(copy.y + dy),
-  }));
+  const copies: Omit<Bin, 'id'>[] = [];
   let current = layout;
-  for (const [at, copy] of copies.entries()) {
+  for (const [at, original] of copiesTogether(bins).entries()) {
+    const id = binId(`copy-${at}`);
+    const place = {
+      ...original,
+      layerId,
+      x: gridUnits(original.x + dx),
+      y: gridUnits(original.y + dy),
+    };
+    const overhang = original.overhang && overhangAfterMove({ ...original, id }, place, current);
+    const copy = overhang ? { ...place, overhang } : place;
     const placed = canPlaceBin(copy, layerId, current);
     if (!placed.valid) return placed;
-    current = { ...current, bins: [...current.bins, { ...copy, id: binId(`copy-${at}`) }] };
+    copies.push(copy);
+    current = { ...current, bins: [...current.bins, { ...copy, id }] };
   }
   return { valid: true, copies };
 }
