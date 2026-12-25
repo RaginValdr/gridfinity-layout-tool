@@ -36,6 +36,7 @@ import {
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { footprintRects, type Footprint } from './binShape';
 import { footprintsOverlap } from './collision';
+import { bodiesOverlap, placedBodyRects } from './placedBody';
 import { placedSlant, slantConflicts } from './placedSlant';
 import type { RestingStack } from './restingStack';
 import { getRestingStack, maxBinHeight, newViolations, restack } from './restingStack';
@@ -123,10 +124,22 @@ export function insideDrawer(rect: Footprint, layout: Layout): ValidationResult 
   return { valid: true };
 }
 
+/** The bins on the same layer whose walls this one would print through. An overhang reaches past the footprint. */
+function wallConflicts(bin: Bin, layout: Layout, skip: (other: Bin) => boolean): Bin[] {
+  const body = placedBodyRects(bin, layout);
+  return layout.bins.filter(
+    (other) =>
+      other.layerId === bin.layerId &&
+      other.id !== bin.id &&
+      !skip(other) &&
+      placedBodyRects(other, layout).some((o) => body.some((b) => bodiesOverlap(b, o)))
+  );
+}
+
 /**
- * Validate if a bin can be placed at the given position: its footprint, the
- * room its slant takes, and where it would rest along with everything that
- * would rest on it.
+ * Validate if a bin can be placed at the given position: its footprint, its
+ * walls in mm, the room its slant takes, and where it would rest along with
+ * everything that would rest on it.
  * @param excludeBinId - The bin being moved or resized, replaced by the candidate
  * @param excludeBinIds - Other bins moving with it, ignored for same-layer overlap
  */
@@ -242,6 +255,17 @@ export function canPlaceBin(
         reason: newConflict.kind === 'collision' ? 'collision' : 'blocked_zone',
         blockingInfo: blockingInfoFor(newConflict.with, layers),
       };
+    }
+  }
+
+  // A saved layout can hold walls that overlap already, which must not freeze
+  // the edit that would clear them.
+  const wallHits = wallConflicts(testBin, layout, skip);
+  if (wallHits.length > 0) {
+    const had = placed ? wallConflicts(placed, layout, skip) : [];
+    const newHit = wallHits.find((bin) => !had.some((h) => h.id === bin.id));
+    if (newHit) {
+      return { valid: false, reason: 'collision', blockingInfo: blockingInfoFor(newHit, layers) };
     }
   }
 
