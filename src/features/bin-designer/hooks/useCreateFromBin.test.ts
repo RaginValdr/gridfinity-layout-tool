@@ -299,7 +299,11 @@ describe('useCreateFromBin', () => {
 
     it('puts feet under the overhang where only those hold the bin', async () => {
       const narrow = { ...reach, right: 10.5, back: 0 };
-      placeSource({ x: gridUnits(0.5), width: gridUnits(0.5), overhang: narrow });
+      placeSource({
+        x: gridUnits(0.5),
+        width: gridUnits(0.5),
+        overhang: { ...narrow, sizedInMm: true },
+      });
       createFromSource('0.5');
       await waitFor(() => {
         const { base, overhang } = useDesignerStore.getState().params;

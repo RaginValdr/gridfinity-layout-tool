@@ -496,8 +496,9 @@ describe('usePrintList', () => {
 
   describe('a linked design whose feet do not hold every bin', () => {
     const LONG = designId('d-long');
-    const place = (x: number): Bin =>
-      createTestBin({ x: gridUnits(x), width: gridUnits(2), linkedDesignId: LONG });
+    const place = (x: number, more: Partial<Bin> = {}): Bin =>
+      createTestBin({ x: gridUnits(x), width: gridUnits(2), linkedDesignId: LONG, ...more });
+    const overhang = { left: 0, right: 0, front: 0, back: 0, feet: false, sizedInMm: true };
 
     beforeEach(() => {
       localStorage.clear();
@@ -514,9 +515,17 @@ describe('usePrintList', () => {
     });
 
     it('lists the bin that prints on half sockets apart from the others', () => {
-      useLayoutStore.setState({ layout: createTestLayout([place(0), place(2), place(4.5)]) });
+      useLayoutStore.setState({
+        layout: createTestLayout([place(0), place(2), place(4.5, { overhang })]),
+      });
       const { result } = renderHook(() => usePrintList());
       expect(result.current.rows.map((row) => row.binIds.length).sort()).toEqual([1, 2]);
+    });
+
+    it('keeps one row for bins that were not sized in mm, wherever they stand', () => {
+      useLayoutStore.setState({ layout: createTestLayout([place(0), place(2), place(4.5)]) });
+      const { result } = renderHook(() => usePrintList());
+      expect(result.current.rows).toHaveLength(1);
     });
 
     it('keeps one row while its own feet hold them all', () => {

@@ -712,6 +712,7 @@ describe('useLinkedDesignMeshes', () => {
         id: binId('across'),
         x: gridUnits(1.5),
         y: gridUnits(1),
+        overhang: { left: 0, right: 0, front: 0, back: 0, feet: false, sizedInMm: true },
         ...size,
       });
       const bins = [held, across];
@@ -730,7 +731,15 @@ describe('useLinkedDesignMeshes', () => {
         linkedDesignId: D1,
         x: gridUnits(0.5),
         width: gridUnits(0.5),
-        overhang: { enabled: true, left: 0, right: 10.5, front: 0, back: 0, feet: false },
+        overhang: {
+          enabled: true,
+          left: 0,
+          right: 10.5,
+          front: 0,
+          back: 0,
+          feet: false,
+          sizedInMm: true,
+        },
       });
       const bins = [bin];
       const { result } = renderHook(() => useLinkedDesignMeshes(bins));

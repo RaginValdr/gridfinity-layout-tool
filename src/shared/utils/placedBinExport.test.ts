@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { designId, gridUnits, heightUnits, mm } from '@/core/types';
 import type { Bin, DesignId } from '@/core/types';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
@@ -57,7 +58,9 @@ describe('placedBinExport on feet that hold the bin', () => {
   const PLAIN: BinParams = { ...DEFAULT_BIN_PARAMS, width: 1, depth: 1 };
   /** Takes `right` mm more than its one cell across. */
   const wide = (x: number, right: number): Bin =>
-    at(x, 'a', { overhang: { enabled: true, left: 0, right, front: 0, back: 0, feet: false } });
+    at(x, 'a', {
+      overhang: { enabled: true, left: 0, right, front: 0, back: 0, feet: false, sizedInMm: true },
+    });
 
   it('leaves a bin that its own feet hold exactly as before', () => {
     const plain = placedBinExport(at(1, 'a'), PLAIN, LAYOUT);
@@ -70,8 +73,41 @@ describe('placedBinExport on feet that hold the bin', () => {
     expect(grown).toMatchObject({ key: 'a|0,10.5,0,0,||', placeFits: ['extended'] });
   });
 
+  it('exports a bin that was not sized by hand exactly as before, wherever it stands', () => {
+    const baseplateParams = {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      paddingLeft: mm(10),
+      paddingRight: mm(0),
+      paddingFront: mm(0),
+      paddingBack: mm(0),
+    };
+    const fitted = { enabled: true, left: 0, right: 14.333, front: 0, back: 0, feet: false };
+    const grown: BinParams = { ...PLAIN, overhang: { ...fitted, right: 9 } };
+    const across = { y: gridUnits(1.5) };
+    const cases: [Bin, BinParams, string, readonly string[]][] = [
+      [at(1.5, 'a', across), PLAIN, 'a|0||', []],
+      // "Expand to fit"
+      [at(1.5, 'a', { ...across, overhang: fitted }), PLAIN, 'a|0,14.33,0,0,||', ['extended']],
+      // "Extend into drawer margin"
+      [at(0, 'a', { ...across, extendToMargin: true }), PLAIN, 'a|10,0,0,0,||', ['extended']],
+      // An overhang of the design
+      [at(1.5, 'a', across), grown, 'a|0||', []],
+    ];
+    for (const [bin, design, key, placeFits] of cases) {
+      const placed = placedBinExport(bin, design, { ...LAYOUT, baseplateParams });
+      expect(placed.params.base).toBe(design.base);
+      expect(placed.params.overhang?.feet).toBe(design.overhang?.feet);
+      expect(placed).toMatchObject({ key, placeFits });
+    }
+  });
+
+  it('keeps the mark of a size in mm out of the design that it exports', () => {
+    const { params } = placedBinExport(wide(1, 10.5), PLAIN, LAYOUT);
+    expect(params.overhang).not.toHaveProperty('sizedInMm');
+  });
+
   it('puts half sockets under a bin that stands across a ridge', () => {
-    const { params, key, placeFits } = placedBinExport(at(1.5, 'a'), PLAIN, LAYOUT);
+    const { params, key, placeFits } = placedBinExport(wide(1.5, 0), PLAIN, LAYOUT);
     expect(params.base.halfSockets).toBe(true);
     expect(params.overhang).toBe(PLAIN.overhang);
     expect(key).toBe('a|0||+half');
@@ -88,7 +124,7 @@ describe('placedBinExport on feet that hold the bin', () => {
   });
 
   it('ships one file for each set of feet that a design needs', () => {
-    const bins = [at(0, 'a'), at(1, 'a'), at(2.5, 'a'), at(3.5, 'a')];
+    const bins = [wide(0, 0), wide(1, 0), wide(2.5, 0), wide(3.5, 0)];
     expect(countBinExports(bins, () => PLAIN, LAYOUT)).toBe(2);
     expect(countBinExports([bins[0], bins[1]], () => PLAIN, LAYOUT)).toBe(1);
   });
@@ -99,17 +135,17 @@ describe('placedBinExport on feet that hold the bin', () => {
       depth: gridUnits(4),
       fractionalEdgeX: 'start' as const,
     };
-    const from = (x: number) => placedBinExport(at(x, 'a'), PLAIN, { ...LAYOUT, drawer });
+    const from = (x: number) => placedBinExport(wide(x, 0), PLAIN, { ...LAYOUT, drawer });
     expect(from(1.5).placeFits).toEqual([]);
     expect(from(1).placeFits).toEqual(['halfFeet']);
   });
 
   it('leaves alone what half sockets cannot help', () => {
     const flat: BinParams = { ...PLAIN, base: { ...PLAIN.base, style: 'flat' } };
-    expect(placedBinExport(at(1.5, 'a'), flat, LAYOUT).params.base).toBe(flat.base);
+    expect(placedBinExport(wide(1.5, 0), flat, LAYOUT).params.base).toBe(flat.base);
     const detachable: BinParams = { ...PLAIN, base: { ...PLAIN.base, feet: 'detachable' } };
-    expect(placedBinExport(at(1.5, 'a'), detachable, LAYOUT).params.base).toBe(detachable.base);
-    const resized = at(1.5, 'a', { width: gridUnits(3) });
+    expect(placedBinExport(wide(1.5, 0), detachable, LAYOUT).params.base).toBe(detachable.base);
+    const resized = { ...wide(1.5, 0), width: gridUnits(3) };
     expect(placedBinExport(resized, PLAIN, LAYOUT).params.base).toBe(PLAIN.base);
   });
 });

@@ -70,13 +70,21 @@ describe('binMmBox', () => {
 });
 
 describe('resolveMmPlacement', () => {
-  it('keeps a size on the grid free of overhang', () => {
+  it('marks a size on the grid as well, with no overhang on any side', () => {
     expect(resolveMmPlacement(bin, layoutOf(), box(42, 84)).placement).toEqual({
       x: 1,
       y: 0,
       width: 2,
       depth: 1,
-      overhang: null,
+      overhang: {
+        enabled: true,
+        left: 0,
+        right: 0,
+        front: 0,
+        back: 0,
+        feet: false,
+        sizedInMm: true,
+      },
     });
   });
 

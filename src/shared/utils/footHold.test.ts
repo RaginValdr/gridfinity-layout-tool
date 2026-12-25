@@ -42,6 +42,9 @@ function linkedBin({ x, y, width = 1, depth = 1 }: Place, overrides: Partial<Bin
   });
 }
 
+/** Sized in mm, on half units all round. */
+const SIZED: Partial<Bin> = { overhang: { enabled: true, ...NONE, sizedInMm: true } };
+
 /** Places a design of the bin's own size, unless `facts` says otherwise. */
 function check(
   place: Place,
@@ -195,8 +198,9 @@ describe('footHoldIssue', () => {
 describe('choosePlacedFeet', () => {
   /** A bin that takes `from` to `to` mm across and one grid unit deep, on the cells of its design. */
   function across(from: number, to: number, x: number, width: number, feet = FREE) {
-    const bin = linkedBin({ x, y: 1, width });
-    const overhang = { enabled: true, ...NONE, left: x * 42 - from, right: to - (x + width) * 42 };
+    const sides = { ...NONE, left: x * 42 - from, right: to - (x + width) * 42 };
+    const overhang = { enabled: true, ...sides, sizedInMm: true };
+    const bin = linkedBin({ x, y: 1, width }, { overhang });
     return choosePlacedFeet(bin, layoutOf(), { width, depth: 1, feet }, overhang);
   }
 
@@ -233,13 +237,25 @@ describe('choosePlacedFeet', () => {
     expect(across(63, 105, 1.5, 1, GRID)).toEqual({ feet: 'own', issue: 'straddles' });
     const layout = layoutOf({ gridUnitMm: mm(15) });
     const design = { width: 1, depth: 1, feet: FREE };
-    const place = linkedBin({ x: 1.5, y: 1 });
+    const place = linkedBin({ x: 1.5, y: 1 }, SIZED);
     expect(choosePlacedFeet(place, layout, design, null).feet).toBe('own');
+  });
+
+  it('keeps the feet of a bin that was not sized by hand, and still reports it', () => {
+    const design = { width: 1, depth: 1, feet: FREE };
+    const across = linkedBin({ x: 1.5, y: 1 });
+    expect(choosePlacedFeet(across, layoutOf(), design, null)).toEqual({
+      feet: 'own',
+      issue: 'straddles',
+    });
+    const fitted = { enabled: true, ...NONE, right: 14.333 };
+    const expanded = linkedBin({ x: 1.5, y: 1 }, { overhang: fitted });
+    expect(choosePlacedFeet(expanded, layoutOf(), design, fitted).feet).toBe('own');
   });
 
   it('finds the design of a linked bin in the registry', () => {
     registerLinkedSlantResolver(() => ({ width: 1, depth: 1, feet: FREE }));
-    const place = linkedBin({ x: 1.5, y: 1 });
+    const place = linkedBin({ x: 1.5, y: 1 }, SIZED);
     expect(linkedPlacedFeet(place, layoutOf())).toEqual({ feet: 'half', issue: null });
     expect(footHoldIssue(place, layoutOf())).toBeNull();
     registerLinkedSlantResolver(null);

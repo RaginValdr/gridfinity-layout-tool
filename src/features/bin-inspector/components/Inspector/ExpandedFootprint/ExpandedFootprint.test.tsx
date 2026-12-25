@@ -90,7 +90,15 @@ describe('ExpandedFootprint', () => {
 
     expect(updateBin).toHaveBeenCalledTimes(1);
     expect(updateBin).toHaveBeenCalledWith(b.id, {
-      overhang: { enabled: true, left: 14.333, right: 10.5, front: 0, back: 0, feet: true },
+      overhang: {
+        enabled: true,
+        left: 14.333,
+        right: 10.5,
+        front: 0,
+        back: 0,
+        feet: true,
+        sizedInMm: true,
+      },
     });
   });
 
@@ -122,6 +130,15 @@ describe('ExpandedFootprint', () => {
     expect(updateBin).toHaveBeenCalledWith(b.id, { overhang: null });
   });
 
+  it('still marks a bin that was sized by hand once its last side is 0', () => {
+    const b = small('a', 1.5, { overhang: { ...right(10.5), sizedInMm: true } });
+    render(<ExpandedFootprint bin={b} layout={layout()} />);
+    type('Right', '0');
+    expect(updateBin).toHaveBeenCalledWith(b.id, {
+      overhang: { ...right(0), sizedInMm: true },
+    });
+  });
+
   it("starts from the design's overhang, as it stands turned in the drawer", () => {
     designHas({ width: 2, overhangMm: { left: 0, right: 10.5, front: 0, back: 0 } });
     // The 2 x 1 design stands in a 1 x 2 place, so its right side faces the back.
@@ -134,7 +151,15 @@ describe('ExpandedFootprint', () => {
     type('Right', '5');
 
     expect(updateBin).toHaveBeenCalledWith(b.id, {
-      overhang: { enabled: true, left: 0, right: 5, front: 0, back: 10.5, feet: false },
+      overhang: {
+        enabled: true,
+        left: 0,
+        right: 5,
+        front: 0,
+        back: 10.5,
+        feet: false,
+        sizedInMm: true,
+      },
     });
   });
 

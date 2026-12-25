@@ -81,7 +81,7 @@ function place(design: BinParams, at: Place): PlacedBinExport {
     y: gridUnits(at.y),
     width: gridUnits(at.width),
     depth: gridUnits(at.depth),
-    overhang: at.overhang && { ...NONE, enabled: true, feet: false, ...at.overhang },
+    overhang: { ...NONE, enabled: true, feet: false, sizedInMm: true, ...at.overhang },
   });
   return placedBinExport(bin, { ...design, width: at.width, depth: at.depth }, LAYOUT);
 }
