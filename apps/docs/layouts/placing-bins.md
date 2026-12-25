@@ -181,7 +181,9 @@ Moving the bin, or resizing it in grid units, clears the size in millimeters. A 
 
 ### Feet that fit the place of a bin
 
-A bin prints with the feet of its design when those hold it. When they don't, it gets [half-size feet](../designer/base#use-half-size-feet) in the export and in the 3D preview, and feet under its overhang where that is 8 mm or wider. This applies to that bin only, and the design doesn't change.
+A bin prints with the feet of its design when those hold it. When they don't, a bin that has a size or an overhang from the inspector gets [half-size feet](../designer/base#use-half-size-feet) in the export and in the 3D preview, and feet under its overhang where that is 8 mm or wider. This applies to that bin only, and the design doesn't change.
+
+A bin that you only drew or moved keeps the feet of its design, so a layout that you already have prints as before. To get other feet for such a bin, set its size or place in millimeters.
 
 Detachable feet and custom shapes keep the feet that they have.
 
