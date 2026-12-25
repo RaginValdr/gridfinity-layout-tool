@@ -61,7 +61,7 @@ describe('PlacementOverhangNotice', () => {
     expect(screen.queryByText('Right')).toBeNull();
   });
 
-  it('says the bin was expanded to fit when that is where the overhang comes from', () => {
+  it('says the bin has its own overhang in the layout when that is where the overhang comes from', () => {
     setLayout(
       createTestBin({
         id: BIN,
@@ -71,7 +71,7 @@ describe('PlacementOverhangNotice', () => {
     );
     render(<PlacementOverhangNotice />);
     fireEvent.click(screen.getByRole('button', { name: 'More information' }));
-    expect(screen.getByText(/was expanded to fit/)).toBeDefined();
+    expect(screen.getByText(/has its own overhang in the layout/)).toBeDefined();
     expect(screen.getByText('Right')).toBeDefined();
     expect(screen.getByText('6 mm')).toBeDefined();
   });

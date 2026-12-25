@@ -2525,7 +2525,7 @@
   "binDesigner.overhang.taper.draftCapped": "კედლის ამ სიმაღლეზე მხარე მაქსიმუმ {angle}°-ით იხრება.",
   "binDesigner.overhang.placement.title": "გადმონაშვერი განლაგებიდან",
   "binDesigner.overhang.placement.marginHint": "განლაგების ეს ყუთი უჯრის ნაპირში ვრცელდება, ამიტომ იბეჭდება ქვემოთ მოცემული გადმონაშვერით ამ დიზაინის საკუთარის ნაცვლად.",
-  "binDesigner.overhang.placement.expandToFitHint": "განლაგების ეს ყუთი მოსარგებად გაფართოვდა, ამიტომ იბეჭდება ქვემოთ მოცემული გადმონაშვერით ამ დიზაინის საკუთარის ნაცვლად.",
+  "binDesigner.overhang.placement.expandToFitHint": "ამ ყუთს განლაგებაში საკუთარი გადმონაშვერი აქვს, ამიტომ იბეჭდება ქვემოთ მოცემული გადმონაშვერით ამ დიზაინის საკუთარის ნაცვლად.",
   "binDesigner.overhang.placement.changeInLayout": "შეცვალეთ ის განლაგებაში და არა აქ.",
   "binDesigner.overhang.placement.prints": "ეს ყუთი იბეჭდება ქვემოთ მოცემული გადმონაშვერით ამ დიზაინის საკუთარის ნაცვლად.",
   "binDesigner.itemKind.bin": "ყუთი",

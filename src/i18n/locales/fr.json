@@ -2097,7 +2097,7 @@
   "binDesigner.overhang.feet": "Pieds sous le débord",
   "binDesigner.overhang.feetHint": "Ajoute des pieds alignés sur la grille sous le débord là où il est assez large pour les imprimer, pour que cette partie touche le plateau. Un débord plus étroit demande toujours des supports.",
   "binDesigner.overhang.hint": "Étend les parois vers l'extérieur pour combler un espace de tiroir. Les pieds de la base ne bougent pas, donc le fond sous le débord est plat au niveau du haut de la base et demande des supports à l'impression. Sur une base plate, il repose sur le plateau.",
-  "binDesigner.overhang.placement.expandToFitHint": "Ce bac de la disposition a été ajusté à l'espace : il est donc imprimé avec le débord ci-dessous au lieu de celui de ce modèle.",
+  "binDesigner.overhang.placement.expandToFitHint": "Ce bac a son propre débord dans la disposition : il est donc imprimé avec le débord ci-dessous au lieu de celui de ce modèle.",
   "binDesigner.overhang.placement.changeInLayout": "Modifiez-le dans la disposition, pas ici.",
   "binDesigner.overhang.placement.prints": "Ce bac est imprimé avec le débord ci-dessous au lieu de celui de ce modèle.",
   "binDesigner.overhang.placement.marginHint": "Ce bac de la disposition s'étend dans la marge du tiroir : il est donc imprimé avec le débord ci-dessous au lieu de celui de ce modèle.",
