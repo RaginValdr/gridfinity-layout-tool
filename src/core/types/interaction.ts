@@ -95,6 +95,8 @@ export type Interaction =
       swapMode?: boolean;
       /** Target bin for swap if hovering over a compatible bin */
       swapTarget?: SwapTarget;
+      /** Set while the bin would land against a wall that is off the grid. */
+      wall?: WallSnap;
       /** True when position was auto-adjusted to nearest valid spot (shows amber tint) */
       isSnapped?: boolean;
       /** Why placement is invalid (for user feedback) */
