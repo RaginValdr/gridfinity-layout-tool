@@ -89,6 +89,21 @@ describe('v2 bin.restoreFromStaging', () => {
     expect(restore(layout, ['a', 'b']).bins[0].overhang).toBeUndefined();
   });
 
+  it('keeps the size of a bin that was sized by hand, and leaves it out where that collides', () => {
+    const sides = { enabled: true, left: 0, right: 10.5, front: 0, back: 0 };
+    const overhang = { ...sides, feet: false, sizedInMm: true };
+    const beside = staged('beside', 2, 2, { overhang });
+    const layout = makeLayout({
+      bins: [
+        staged('free', 0, 0, { overhang }),
+        beside,
+        makeBin('occupant', { x: gridUnits(2 + beside.width), y: gridUnits(2) }),
+      ],
+    });
+    expect(restoredIds(layout, ['free', 'beside'], 'layer_1')).toEqual([binId('free')]);
+    expect(restore(layout, ['free', 'beside']).bins[0]).toMatchObject({ layerId: L1, overhang });
+  });
+
   it('leaves out a bin that collides, and goes on with the next', () => {
     const layout = makeLayout({
       bins: [

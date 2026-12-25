@@ -11,22 +11,13 @@ import { STAGING_ID } from '@/core/constants';
 import { effectiveGridUnitMmY, gridUnits } from '@/core/types';
 import type { Bin, GridUnits, Layout, OverhangConfig } from '@/core/types';
 import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
-import { choosePlacedFeet, linkedPlacedFeet } from './footHold';
-import type { FootedDesign, PlacedFeet } from './footHold';
-import { placedBodyRects } from './placedBody';
-import { getRestingStack } from './restingStack';
+import { holdingFeet } from './footHold';
+import { binMmBox, insideMmBounds } from './placedBody';
+import type { MmBox } from './placedBody';
 import { canPlaceBin } from './validationPlacement';
 
 const EPS = 1e-6;
 const { MAX_OVERHANG, OVERHANG_STEP } = DESIGNER_CONSTRAINTS;
-
-/** The space a bin takes, in mm from the front-left corner of the grid. */
-export interface MmBox {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly depth: number;
-}
 
 export type MmField = keyof MmBox;
 
@@ -50,39 +41,6 @@ export type MmRefusal = 'room' | 'feet' | 'design';
 export type MmResult =
   | { readonly placement: MmPlacement; readonly refusal?: undefined }
   | { readonly placement?: undefined; readonly refusal: MmRefusal };
-
-/** The feet that a bin with no design gets once it has one. */
-const PLAIN_FEET: FootedDesign['feet'] = {
-  halfSockets: false,
-  latticeX: 'grid',
-  latticeY: 'grid',
-};
-
-export function binMmBox(bin: Bin, layout: Layout): MmBox {
-  const rects = placedBodyRects(bin, layout);
-  const x = Math.min(...rects.map((r) => r.x0));
-  const y = Math.min(...rects.map((r) => r.y0));
-  return {
-    x,
-    y,
-    width: Math.max(...rects.map((r) => r.x1)) - x,
-    depth: Math.max(...rects.map((r) => r.y1)) - y,
-  };
-}
-
-/** The room that a box has: the grid and the baseplate padding round it. */
-export function mmBounds(layout: Layout): MmBox {
-  const { drawer, gridUnitMm, baseplateParams: plate } = layout;
-  const left = Math.max(0, plate?.paddingLeft ?? 0);
-  const front = Math.max(0, plate?.paddingFront ?? 0);
-  return {
-    x: 0 - left,
-    y: 0 - front,
-    width: left + drawer.width * gridUnitMm + Math.max(0, plate?.paddingRight ?? 0),
-    depth:
-      front + drawer.depth * effectiveGridUnitMmY(layout) + Math.max(0, plate?.paddingBack ?? 0),
-  };
-}
 
 interface AxisFit {
   readonly at: number;
@@ -125,38 +83,9 @@ function toPlacement(x: AxisFit, y: AxisFit): MmPlacement {
   };
 }
 
-/** The feet the bin prints with there, or null where none of them hold it. */
-function holdingFeet(bin: Bin, layout: Layout): PlacedFeet | null {
-  const { width, depth, overhang } = bin;
-  const chosen =
-    bin.linkedDesignId === undefined
-      ? choosePlacedFeet(bin, layout, { width, depth, feet: PLAIN_FEET }, overhang ?? null)
-      : linkedPlacedFeet(bin, layout);
-  if (!chosen?.issue || standsOnBin(bin, layout)) return chosen?.feet ?? 'own';
-  return null;
-}
-
-/** A bin on top of another one is held by its lip instead of by the baseplate. */
-function standsOnBin(bin: Bin, layout: Layout): boolean {
-  const { bins, layers } = layout;
-  if (bin.layerId === layers[0]?.id) return false;
-  const placed = bins.map((other) => (other.id === bin.id ? bin : other));
-  return (getRestingStack(placed, layers).bins.get(bin.id)?.zStart ?? 0) > 0;
-}
-
 function sameBox(a: MmBox, b: MmBox): boolean {
   const fields: readonly MmField[] = ['x', 'y', 'width', 'depth'];
   return fields.every((field) => Math.abs(a[field] - b[field]) < 1e-3);
-}
-
-function insideBounds(box: MmBox, layout: Layout): boolean {
-  const room = mmBounds(layout);
-  return (
-    box.x >= room.x - EPS &&
-    box.y >= room.y - EPS &&
-    box.x + box.width <= room.x + room.width + EPS &&
-    box.y + box.depth <= room.y + room.depth + EPS
-  );
 }
 
 /**
@@ -167,7 +96,7 @@ function insideBounds(box: MmBox, layout: Layout): boolean {
  * cells, one that the feet of its design hold comes first.
  */
 export function resolveMmPlacement(bin: Bin, layout: Layout, box: MmBox): MmResult {
-  if (bin.layerId === STAGING_ID || !insideBounds(box, layout)) return { refusal: 'room' };
+  if (bin.layerId === STAGING_ID || !insideMmBounds(box, layout)) return { refusal: 'room' };
 
   const linked = bin.linkedDesignId !== undefined;
   const fitsX = axisFits(box.x, box.width, layout.gridUnitMm, linked ? bin.width : undefined);

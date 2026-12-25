@@ -7,7 +7,7 @@ import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { getBinLocationContext, isBinLocked } from '@/shared/utils/binLocation';
 import { getUnevenlySupported } from '@/shared/utils/restingStack';
 import { getFootHoldIssues } from '@/shared/utils/footHold';
-import { binMmBox } from '@/shared/utils/mmPlacement';
+import { binMmBox } from '@/shared/utils/placedBody';
 import { useLinkedRiseKey } from '@/shared/hooks/useLinkedRiseKey';
 import { useRestingStack } from '@/shared/hooks/useRestingStack';
 import {

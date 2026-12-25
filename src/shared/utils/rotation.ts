@@ -1,6 +1,7 @@
 import { canPlaceBin } from '@/shared/utils/validation';
 import { findNearbyValidPosition } from '@/shared/utils/position';
-import { canHalfTurn } from '@/shared/utils/placementTurn';
+import { lastingOverhang, overhangsOfSize } from '@/shared/utils/movedOverhang';
+import { canHalfTurn, overhangAfterTurn } from '@/shared/utils/placementTurn';
 import type { Bin, GridUnits, Layout, ValidationReason } from '@/core/types';
 
 /**
@@ -128,7 +129,9 @@ export function quarterTurnCandidate(bin: Bin) {
 export type BinTurnPlan =
   | {
       readonly valid: true;
-      readonly updates: Partial<Pick<Bin, 'x' | 'y' | 'width' | 'depth' | 'halfTurned'>>;
+      readonly updates: Partial<
+        Pick<Bin, 'x' | 'y' | 'width' | 'depth' | 'halfTurned' | 'overhang'>
+      >;
       readonly movedTo?: { x: number; y: number; distance: number };
       /** The footprint stayed put, so nothing on the 2D grid shows that it turned. */
       readonly halfTurnedInPlace?: true;
@@ -171,6 +174,18 @@ export function freeTurnUpdates(
 export function planBinTurn(bin: Bin, layout: Layout, requiresPlacement: boolean): BinTurnPlan {
   const halfTurnable = canHalfTurn(bin);
   if (halfTurnable && bin.width === bin.depth) return planHalfTurn(bin, layout, requiresPlacement);
+
+  // On a square of cells, only a size in mm shows that an unlinked bin turned.
+  const sized = lastingOverhang(bin);
+  if (bin.width === bin.depth && sized) {
+    const options = overhangsOfSize(bin, overhangAfterTurn(sized), layout);
+    const overhang = requiresPlacement
+      ? options.find((o) => canPlaceBin({ ...bin, overhang: o }, bin.layerId, layout, bin.id).valid)
+      : options.at(0);
+    return overhang
+      ? { valid: true, updates: { overhang } }
+      : { valid: false, messageKey: ROTATION_BLOCKED_KEY.collision };
+  }
 
   const quarter = quarterTurnUpdates(bin);
   if (!requiresPlacement) return { valid: true, updates: quarter };

@@ -111,7 +111,9 @@ export interface OverhangConfig {
    * Placement only: the size or the sides were set by hand in the inspector, so
    * the bin prints on feet that hold it. Without it, a bin prints on the feet of
    * its design, as every layout saved before this existed. The sides can all be
-   * 0, for a size in mm that falls on half units.
+   * 0, for a size in mm that falls on half units. A move keeps the size, and can
+   * change the sides. It clears an overhang without the mark, which fits one
+   * place only, as "Expand to Fit" makes it.
    */
   readonly sizedInMm?: boolean;
 }

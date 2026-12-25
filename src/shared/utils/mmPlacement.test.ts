@@ -7,8 +7,10 @@ import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { linkedPlacedFeet } from './footHold';
 import type { LinkedSlantFacts } from './linkedDesignFacts';
 import { registerLinkedSlantResolver } from './linkedDesignFacts';
-import { binMmBox, mmBounds, nearestMm, resolveMmPlacement } from './mmPlacement';
-import type { MmBox, MmPlacement } from './mmPlacement';
+import { nearestMm, resolveMmPlacement } from './mmPlacement';
+import type { MmPlacement } from './mmPlacement';
+import { binMmBox, mmBounds } from './placedBody';
+import type { MmBox } from './placedBody';
 
 const LAYER = layerId('layer1');
 const UPPER = layerId('layer2');

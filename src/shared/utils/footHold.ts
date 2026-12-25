@@ -239,6 +239,28 @@ export function linkedPlacedFeet(
   return choosePlacedFeet(bin, layout, { ...facts, width, depth, feet }, overhang);
 }
 
+/** The feet that a bin with no design gets once it has one. */
+const PLAIN_FEET: DesignFeetFacts = { halfSockets: false, latticeX: 'grid', latticeY: 'grid' };
+
+/** The feet the bin prints with where it stands, or null where none of them hold it. */
+export function holdingFeet(bin: Bin, layout: Layout): PlacedFeet | null {
+  const { width, depth, overhang } = bin;
+  const chosen =
+    bin.linkedDesignId === undefined
+      ? choosePlacedFeet(bin, layout, { width, depth, feet: PLAIN_FEET }, overhang ?? null)
+      : linkedPlacedFeet(bin, layout);
+  if (!chosen?.issue || standsOnBin(bin, layout)) return chosen?.feet ?? 'own';
+  return null;
+}
+
+/** A bin on top of another one is held by its lip instead of by the baseplate. */
+function standsOnBin(bin: Bin, layout: Layout): boolean {
+  const { bins, layers } = layout;
+  if (bin.layerId === layers[0]?.id) return false;
+  const placed = bins.map((other) => (other.id === bin.id ? bin : other));
+  return (getRestingStack(placed, layers).bins.get(bin.id)?.zStart ?? 0) > 0;
+}
+
 /**
  * Why the baseplate does not hold a bin on the feet that it prints with.
  *

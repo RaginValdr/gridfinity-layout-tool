@@ -164,7 +164,8 @@ export interface Bin {
   // one linked design. Wins over `extendToMargin` and over the design's own
   // `params.overhang` — see `resolveBinOverhang`. Cleared whenever the bin
   // moves or is resized, since the values only hold for the position they were
-  // computed for.
+  // computed for. With `sizedInMm`, a move keeps the size instead, and works out
+  // the sides again.
   overhang?: OverhangConfig;
   // A per-placement slant. Wins over the linked design's own, so the last bin
   // of a slanted row can carry the end support its design does not. Unlike

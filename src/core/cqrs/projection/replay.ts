@@ -13,6 +13,7 @@ import { STAGING_ID } from '@/core/constants';
 import { produce } from 'immer';
 import type { DomainEvent } from '../events';
 import { applyChangeSetEvents } from '../changeSet/simulate';
+import { lastingOverhang } from '@/shared/utils/movedOverhang';
 
 /**
  * Apply a single domain event to a layout, producing a new layout.
@@ -62,7 +63,7 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
       const ids = new Set(event.payload.moves.map((m) => m.id));
       const { layerId } = event.payload;
       next.bins = next.bins.map((b) =>
-        ids.has(b.id) ? { ...b, layerId, overhang: undefined } : b
+        ids.has(b.id) ? { ...b, layerId, overhang: lastingOverhang(b) } : b
       );
       break;
     }
@@ -78,7 +79,7 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
         if (event.payload.height !== undefined) {
           bin.height = heightUnits(event.payload.height);
         }
-        if (event.payload.previousOverhang !== undefined) bin.overhang = undefined;
+        if (event.payload.previousOverhang !== undefined) bin.overhang = event.payload.overhang;
       }
       break;
     }

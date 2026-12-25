@@ -3,11 +3,26 @@ import { produce } from 'immer';
 import { isOk } from '@/core/result';
 import { STAGING_ID } from '@/core/constants';
 import { layerId, heightUnits } from '@/core/types';
-import type { Layout } from '@/core/types';
+import type { Bin, Layout } from '@/core/types';
 import { applyEvent } from '@/core/cqrs/projection/replay';
 import type { EventMeta } from '@/core/cqrs/types';
 import { moveBinFromStaging } from './moveBinFromStaging';
 import { makeLayout, makeBin } from './_testHelpers';
+
+/** Moves the bin out of the stash, and checks that a replay gives the same layout. */
+function move(bin: Bin, x: number, y: number): Layout {
+  const layout = makeLayout({ bins: [bin] });
+  const result = moveBinFromStaging.handle(
+    { id: bin.id, layerId: 'layer_1', x, y },
+    { aggregate: layout }
+  );
+  if (!isOk(result)) throw new Error('refused');
+  const event = { type: moveBinFromStaging.emitted, payload: result.value.event.payload };
+  const moved = produce(layout, (draft) => moveBinFromStaging.apply(event, draft));
+  const meta = {} as EventMeta;
+  expect(applyEvent(layout, { ...event, meta })).toEqual(moved);
+  return moved;
+}
 
 describe('v2 bin.moveFromStaging', () => {
   it('keeps the bin’s own height, not the target layer’s', () => {
@@ -33,21 +48,18 @@ describe('v2 bin.moveFromStaging', () => {
       layerId: STAGING_ID,
       overhang: { left: 5, right: 0, front: 5, back: 0 },
     });
-    const layout = makeLayout({ bins: [bin] });
-    const move = (x: number, y: number): Layout => {
-      const result = moveBinFromStaging.handle(
-        { id: 'bin_1', layerId: 'layer_1', x, y },
-        { aggregate: layout }
-      );
-      if (!isOk(result)) throw new Error('refused');
-      const event = { type: moveBinFromStaging.emitted, payload: result.value.event.payload };
-      const moved = produce(layout, (draft) => moveBinFromStaging.apply(event, draft));
-      const meta = {} as EventMeta;
-      expect(applyEvent(layout, { ...event, meta })).toEqual(moved);
-      return moved;
-    };
-    expect(move(2, 1).bins[0].overhang).toBeUndefined();
-    expect(move(0, 0).bins[0].overhang).toEqual(bin.overhang);
+    expect(move(bin, 2, 1).bins[0].overhang).toBeUndefined();
+    expect(move(bin, 0, 0).bins[0].overhang).toEqual(bin.overhang);
+  });
+
+  it('keeps the size of a bin that was sized by hand', () => {
+    const sides = { enabled: true, left: 0, right: 10.5, front: 0, back: 0 };
+    const overhang = { ...sides, feet: false, sizedInMm: true };
+    const bin = makeBin('bin_1', { layerId: STAGING_ID, overhang });
+    expect(move(bin, 0, 0).bins[0].overhang).toEqual(overhang);
+    expect(move(bin, 2, 1).bins[0].overhang).toEqual(overhang);
+    const edge = makeLayout().drawer.width - bin.width;
+    expect(move(bin, edge, 0).bins[0].overhang).toEqual({ ...overhang, left: 10.5, right: 0 });
   });
 
   it('checks the bin with the overhang the move keeps', () => {

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { binId, designId, gridUnits } from '@/core/types';
 import type { Bin } from '@/core/types';
-import { createTestBin } from '@/test/testUtils';
-import { binCopyFields, copiesTogether, copySources } from './binCopy';
+import { createTestBin, createTestLayout } from '@/test/testUtils';
+import { binCopyFields, copiesTogether, copySources, placeCopies } from './binCopy';
 
 const block = createTestBin({
   id: binId('block'),
@@ -57,6 +57,25 @@ describe('copiesTogether', () => {
   it('drops an overhang that was computed for the place of the original', () => {
     const overhang = { left: 3, right: 0, front: 0, back: 0 };
     expect(copiesTogether([createTestBin({ overhang })])[0].overhang).toBeUndefined();
+  });
+});
+
+describe('placeCopies', () => {
+  it('keeps the size of a bin that was sized by hand, beside its original', () => {
+    const none = { left: 0, right: 0, front: 0, back: 0 };
+    const overhang = { ...none, enabled: true, right: 10.5, feet: false, sizedInMm: true };
+    const source = createTestBin({ id: binId('source'), x: gridUnits(2), overhang });
+    const layout = createTestLayout({ bins: [source] });
+
+    // One cell to the right starts under the wall of the original.
+    expect(placeCopies([source], 1, 0, source.layerId, layout).valid).toBe(false);
+    const right = placeCopies([source], 2, 0, source.layerId, layout);
+    expect(right).toMatchObject({ valid: true, copies: [{ x: 4, overhang }] });
+    const left = placeCopies([source], -1, 0, source.layerId, layout);
+    expect(left).toMatchObject({
+      valid: true,
+      copies: [{ x: 1, overhang: { ...overhang, left: 10.5, right: 0 } }],
+    });
   });
 });
 

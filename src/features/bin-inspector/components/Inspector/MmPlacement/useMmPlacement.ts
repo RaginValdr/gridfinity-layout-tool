@@ -12,8 +12,10 @@ import {
   explicitBinOverhang,
   resolveBinOverhang,
 } from '@/shared/utils/drawerMargin';
-import { binMmBox, mmBounds, nearestMm, resolveMmPlacement } from '@/shared/utils/mmPlacement';
-import type { MmBox, MmField, MmRefusal } from '@/shared/utils/mmPlacement';
+import { nearestMm, resolveMmPlacement } from '@/shared/utils/mmPlacement';
+import type { MmField, MmRefusal } from '@/shared/utils/mmPlacement';
+import { binMmBox, mmBounds } from '@/shared/utils/placedBody';
+import type { MmBox } from '@/shared/utils/placedBody';
 
 const { OVERHANG_STEP: STEP } = DESIGNER_CONSTRAINTS;
 const EPS = 1e-6;

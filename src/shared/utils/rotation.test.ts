@@ -535,6 +535,44 @@ describe('planBinTurn', () => {
   });
 });
 
+describe('planBinTurn for a bin with a size in mm', () => {
+  const overhang = {
+    enabled: true,
+    left: 0,
+    right: 10.5,
+    front: 0,
+    back: 0,
+    feet: false,
+    sizedInMm: true,
+  };
+  const turned = { ...overhang, right: 0, back: 10.5 };
+
+  it('turns the size on a square of cells', () => {
+    const bin = createTestBin({ overhang });
+    const layout = createTestLayout({ bins: [bin] });
+    expect(planBinTurn(bin, layout, true)).toEqual({ valid: true, updates: { overhang: turned } });
+  });
+
+  it('grows the other way at the edge of the drawer', () => {
+    const layout = createTestLayout();
+    const bin = createTestBin({ y: gridUnits(layout.drawer.depth - 1), overhang });
+    expect(planBinTurn(bin, { ...layout, bins: [bin] }, true)).toEqual({
+      valid: true,
+      updates: { overhang: { ...turned, front: 10.5, back: 0 } },
+    });
+  });
+
+  it('refuses a turn that has no room on either side', () => {
+    const bin = createTestBin({ y: gridUnits(1), overhang });
+    const at = (id: string, y: number) => createTestBin({ id: binId(id), y: gridUnits(y) });
+    const layout = createTestLayout({ bins: [bin, at('front', 0), at('back', 2)] });
+    expect(planBinTurn(bin, layout, true)).toEqual({
+      valid: false,
+      messageKey: 'toast.rotateBlocked.collision',
+    });
+  });
+});
+
 describe('freeTurnUpdates', () => {
   const L = {
     cols: 4,

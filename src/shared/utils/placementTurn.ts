@@ -118,6 +118,32 @@ export function overhangInPlacement(
   return { left: at('left'), right: at('right'), front: at('front'), back: at('back') };
 }
 
+/** An overhang with each side, and the lean of its taper, moved to where `facing` points. */
+function withSidesMoved(
+  overhang: OverhangConfig,
+  facing: (side: SlantSide) => SlantSide
+): OverhangConfig {
+  const move = (from: WallTaperSides): WallTaperSides => {
+    const sides = { left: 0, right: 0, front: 0, back: 0 };
+    for (const side of SLANT_SIDES) sides[facing(side)] = from[side];
+    return sides;
+  };
+  const { taper } = overhang;
+  return {
+    ...overhang,
+    ...move(overhang),
+    ...(taper
+      ? {
+          taper: {
+            ...taper,
+            ...move(taper),
+            ...(taper.angleDeg ? { angleDeg: move(taper.angleDeg) } : {}),
+          },
+        }
+      : {}),
+  };
+}
+
 /** A placement's overhang is stated in the drawer; the design is built facing its own way. */
 export function overhangInDesign(
   overhang: OverhangConfig,
@@ -125,23 +151,10 @@ export function overhangInDesign(
   design: { readonly width: number; readonly depth: number }
 ): OverhangConfig {
   if (!placed.halfTurned && !isTurnedPlacement(placed, design)) return overhang;
-  const inDesign = (drawer: WallTaperSides): WallTaperSides => {
-    const sides = { left: 0, right: 0, front: 0, back: 0 };
-    for (const side of SLANT_SIDES) sides[placedSideInDesign(side, placed, design)] = drawer[side];
-    return sides;
-  };
-  const { taper } = overhang;
-  return {
-    ...overhang,
-    ...inDesign(overhang),
-    ...(taper
-      ? {
-          taper: {
-            ...taper,
-            ...inDesign(taper),
-            ...(taper.angleDeg ? { angleDeg: inDesign(taper.angleDeg) } : {}),
-          },
-        }
-      : {}),
-  };
+  return withSidesMoved(overhang, (side) => placedSideInDesign(side, placed, design));
+}
+
+/** A placement's overhang once its bin turns a quarter. */
+export function overhangAfterTurn(overhang: OverhangConfig): OverhangConfig {
+  return withSidesMoved(overhang, sideInPlacement);
 }
