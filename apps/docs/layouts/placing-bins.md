@@ -14,11 +14,13 @@ sources:
   - src/core/cqrs/v2/domain/bin/fillGaps.ts
   - src/features/bin-inspector/components/Inspector/BinSlantSection/
   - src/features/bin-inspector/components/Inspector/ExpandedFootprint/
+  - src/features/bin-inspector/components/Inspector/MmPlacement/
   - src/features/bin-inspector/components/Inspector/SingleBinInspector/SingleBinInspector.tsx
   - src/features/layers/components/SlantedRowControls/SlantedRowControls.tsx
   - src/features/grid-editor/components/Grid/Bin/BinSlantBadge.tsx
   - src/shared/utils/placedSlant.ts
   - src/shared/utils/footHold.ts
+  - src/shared/utils/mmPlacement.ts
   - src/shared/utils/slantRow.ts
   - src/shared/utils/slantRowFill.ts
   - src/shared/utils/validationPlacement.ts
@@ -154,13 +156,34 @@ To expand a row, a column or a full grid of bins on one layer in one step, selec
 
 ## Set the overhang of one bin
 
-To make a bin a few millimeters wider or deeper than its cells, select it. Under <Ui k="inspector.expandedFootprint" /> in the inspector, type how far each side grows, in steps of 0.5 mm up to 42 mm. For example, a bin of 1 grid unit with 10.5 mm on the right is 52.5 mm wide. The feet stay on the grid.
+To make a bin a few millimeters wider or deeper than its cells, select it. Under <Ui k="inspector.expandedFootprint" /> in the inspector, type how far each side grows, in steps of 0.5 mm up to 42 mm. For example, a bin of 1 grid unit with 10.5 mm on the right is 52.5 mm wide. The feet stay on the grid, unless the bin needs [other feet](#feet-that-fit-the-place-of-a-bin) to stay in place.
 
 If a side runs into another bin, the field goes back to its old value and the inspector says <Ui k="inspector.slant.noRoom" /> Moving or resizing the bin clears the overhang.
 
 A bin with a saved design starts with the overhang of the design. A change here applies to this bin only. To go back to the overhang of the design, click <Ui k="common.reset" />.
 
 A custom shape has no fields here.
+
+## Size a bin in millimeters
+
+A whole or half unit leaves a bin too small or too large? Select it, and use the fields under <Ui k="inspector.mmPlacement" /> in the inspector. They take steps of 0.5 mm.
+
+- <Ui k="common.width" /> and <Ui k="common.depth" /> are the space that the bin gets, as with grid units. The bin itself prints 0.5 mm smaller, so a neighbor fits right beside it.
+- <Ui k="inspector.mmPlacement.x" /> and <Ui k="inspector.mmPlacement.y" /> are where that space starts, from the front-left corner of the grid.
+
+For example, three grid units are 126 mm. A bin with a width of 52.5 mm that starts at 0 mm, and one with a width of 73.5 mm that starts at 52.5 mm, fill them exactly.
+
+The feet must hold the bin on all four sides, so not every start works. If a value doesn't work, the field goes back to its old value, and the inspector gives the closest value that does. The buttons beside a field skip to the next value that works.
+
+A bin with a saved design keeps its cells, and the rest of the size becomes [overhang](#set-the-overhang-of-one-bin). So it can't get smaller than its design. The design and the other bins that use it stay as they are.
+
+Moving the bin, or resizing it in grid units, clears the size in millimeters. A bin with a custom shape, a bin that extends into the drawer margin and the two bins of a pair don't have these fields.
+
+### Feet that fit the place of a bin
+
+A bin prints with the feet of its design when those hold it. When they don't, it gets [half-size feet](../designer/base#use-half-size-feet) in the export and in the 3D preview, and feet under its overhang where that is 8 mm or wider. This applies to that bin only, and the design doesn't change.
+
+Detachable feet and custom shapes keep the feet that they have.
 
 ## Slant a bin
 

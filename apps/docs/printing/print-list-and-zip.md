@@ -28,7 +28,7 @@ The <Ui k="rightPanel.binList" /> in the right panel of the layout editor is you
 | <Ui k="rightPanel.pcsAbbrev" />      | The number of printed pieces after a split. This column shows only when a bin is too large for the bed. |
 | <Ui k="rightPanel.filamentAbbrev" /> | The filament estimate in meters                                                                         |
 
-Bins share a row when they have the same size, height, label, category and linked design. A bin that extends into the drawer margin gets its own row.
+Bins share a row when they have the same size, height, label, category and linked design. A bin that extends into the drawer margin gets its own row, and so does a bin that prints on [other feet](../layouts/placing-bins#feet-that-fit-the-place-of-a-bin) than its design.
 
 Click a row to select those bins on the grid. To use the keyboard, press Tab to go to a row, then press Enter. A row that needs a split shows an arrow. Click it to see how the bin divides into pieces. A bin whose design turns off <Ui k="binDesigner.splitToFitBed" /> counts as one piece, and its row shows <Ui k="grid.exceedsPrintSizeWhole" />. The row of a slanted bin that is too large for the bed shows the same text.
 
@@ -97,7 +97,7 @@ my-drawer.zip
 - **labels/** has the swappable label plates, packed onto sheets of your bed size. Designs with the same text style share sheets, and each design keeps its own text size. In a 3MF export, the plate colors must match too. When two or more designs have plates, the Export window shows <Ui k="layoutExport.labelSheets.perDesign" />. Select it to print each design on its own sheets. To export the plates of one bin, see [Export the plates](../designer/label-plates#export-the-plates).
 - **baseplate/** has the plate files, the print guide and the assembly map. See [Split for your print bed](../baseplates/splitting).
 
-Two bins of one design can need different files. A bin gets a name that ends in its grid position, such as `_pos2-0`, when it extends into the drawer margin, has its own slant, or stands turned on a grid that is not square. The manifest lists where each of those files goes. A bin that prints its layout label gets that label in its file name. If two files get the same name, the second one ends in `-2`.
+Two bins of one design can need different files. A bin gets a name that ends in its grid position, such as `_pos2-0`, when it extends into the drawer margin, has its own slant, needs [other feet](../layouts/placing-bins#feet-that-fit-the-place-of-a-bin) in its place, or stands turned on a grid that is not square. The manifest lists where each of those files goes. A bin that prints its layout label gets that label in its file name. If two files get the same name, the second one ends in `-2`.
 
 ### A 3MF export is one project file
 
