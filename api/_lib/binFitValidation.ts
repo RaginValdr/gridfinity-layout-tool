@@ -44,6 +44,7 @@ export interface BinOverhangShape {
   feet?: boolean;
   taper?: WallTaperShape;
   customShape?: boolean;
+  sizedInMm?: boolean;
 }
 
 export interface BinFitFields {
@@ -135,6 +136,7 @@ function sanitizeOverhang(value: unknown): BinOverhangShape | undefined {
     ...overhangSides,
     ...(isBoolean(value.feet) ? { feet: value.feet } : {}),
     ...(value.customShape === true ? { customShape: true } : {}),
+    ...(value.sizedInMm === true ? { sizedInMm: true } : {}),
     ...(taper ? { taper } : {}),
   };
 }

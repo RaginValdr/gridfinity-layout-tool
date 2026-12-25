@@ -48,6 +48,7 @@ export const OVERHANG_KEYS = [
   'feet',
   'taper',
   'customShape',
+  'sizedInMm',
 ] as const;
 export type _OverhangKeys = Assert<KeysMatch<keyof OverhangConfig, (typeof OVERHANG_KEYS)[number]>>;
 

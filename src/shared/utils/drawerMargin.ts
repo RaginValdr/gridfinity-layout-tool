@@ -275,6 +275,13 @@ export function explicitBinOverhang(bin: Pick<OverhangSource, 'overhang'>): Over
   return o;
 }
 
+/** The mark is the placement's own, and must not end up in a design or a mesh key. */
+function withoutPlacementMark(overhang: OverhangConfig | null): OverhangConfig | null {
+  if (overhang?.sizedInMm === undefined) return overhang;
+  const { sizedInMm: _, ...rest } = overhang;
+  return rest;
+}
+
 /** A custom shape grows by the width at the base, with straight walls and no feet, as `bodyOverhang` builds it. */
 function overhangOnShape(overhang: OverhangConfig | null): OverhangConfig | null {
   if (!overhang) return null;
@@ -311,7 +318,7 @@ export function resolveBinOverhang(
   linkedKind?: ItemKind,
   wall?: DraftWallInputs
 ): OverhangConfig | null {
-  const explicit = explicitBinOverhang(bin);
+  const explicit = withoutPlacementMark(explicitBinOverhang(bin));
   const overhang = explicit
     ? withSyncedWallDraft({ ...(wall ?? placedWall(bin, layout)), overhang: explicit }).overhang
     : resolveBinMarginOverhang(bin, layout, linkedKind, wall);

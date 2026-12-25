@@ -2522,6 +2522,11 @@
           "type": "boolean",
           "default": false,
           "description": "Required for an overhang on a cellMask bin, which prints at its grid size without it. The walls on the outermost edge of each side move out; feet and taper do not apply."
+        },
+        "sizedInMm": {
+          "type": "boolean",
+          "default": false,
+          "description": "Only read on a placed bin. The size or the sides were set by hand in the inspector, so the bin prints on feet that hold it. Without it, the bin keeps the feet of its design."
         }
       }
     },
