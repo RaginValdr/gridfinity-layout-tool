@@ -8,7 +8,12 @@
  */
 
 import { bodyOverhang } from '@/shared/utils/bodyShape';
-import type { DesignId, DesignSlantFacts, DesignSplitGridFacts } from '@/core/types';
+import type {
+  DesignId,
+  DesignSlantFacts,
+  DesignSplitGridFacts,
+  WallTaperSides,
+} from '@/core/types';
 import { binFootFacts, type SplitFootCellsParams } from '@/shared/utils/splitFootCells';
 import { isSplitMode, type SplitMode } from '@/shared/utils/splitPositions';
 import { CONSTRAINTS } from '@/core/constants';
@@ -562,20 +567,8 @@ function parseEntry(raw: unknown): CustomBinRef | null {
       return isPartialMask(mask) ? { cellMask: mask } : {};
     })(),
     ...(() => {
-      if (typeof overhangMm !== 'object' || overhangMm === null) return {};
-      const o = overhangMm as Record<string, unknown>;
-      const side = (v: unknown): number =>
-        typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0;
-      const sides = {
-        left: side(o.left),
-        right: side(o.right),
-        front: side(o.front),
-        back: side(o.back),
-      };
-      // An all-zero record is the same as no record; dropping it keeps the
-      // "absent = nothing to charge" read at every consumer.
-      if (sides.left + sides.right + sides.front + sides.back <= 0) return {};
-      return { overhangMm: sides };
+      const sides = parseSides(overhangMm);
+      return sides ? { overhangMm: sides } : {};
     })(),
     ...(() => {
       if (typeof knifeRest !== 'object' || knifeRest === null) return {};
@@ -602,15 +595,34 @@ function parseEntry(raw: unknown): CustomBinRef | null {
   };
 }
 
+/**
+ * An all-zero record is the same as no record; dropping it keeps the
+ * "absent = nothing to charge" read at every consumer.
+ */
+function parseSides(raw: unknown): WallTaperSides | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const o = raw as Record<string, unknown>;
+  const side = (v: unknown): number =>
+    typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0;
+  const sides = {
+    left: side(o.left),
+    right: side(o.right),
+    front: side(o.front),
+    back: side(o.back),
+  };
+  return sides.left + sides.right + sides.front + sides.back > 0 ? sides : undefined;
+}
+
+const isLattice = (v: unknown): v is 'grid' | 'half' => v === 'grid' || v === 'half';
+
 /** All four facts or none: a partial set could not place the cuts. */
 function parseSplitGridFacts(raw: unknown): DesignSplitGridFacts | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const { halfSockets, latticeX, latticeY, solid } = raw as Record<string, unknown>;
-  const lattice = (v: unknown): v is 'grid' | 'half' => v === 'grid' || v === 'half';
   if (
     typeof halfSockets !== 'boolean' ||
-    !lattice(latticeX) ||
-    !lattice(latticeY) ||
+    !isLattice(latticeX) ||
+    !isLattice(latticeY) ||
     typeof solid !== 'boolean'
   ) {
     return undefined;
