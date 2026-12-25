@@ -117,6 +117,8 @@ export type Interaction =
       invalidReason?: ValidationReason;
       /** Details about what's blocking the resize */
       blockingInfo?: BlockingInfo;
+      /** Set while the handle stops at a wall that is off the grid. */
+      wall?: WallSnap;
       /** Set while the handle follows the pointer in mm instead of in grid units. */
       mm?: MmResize;
     }

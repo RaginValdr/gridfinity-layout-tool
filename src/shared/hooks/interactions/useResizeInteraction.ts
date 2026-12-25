@@ -10,6 +10,7 @@ import { snapResizeRect } from '@/shared/utils/snap';
 import { linkedDesignFacts } from '@/shared/utils/linkedDesignFacts';
 import { takesMmPlacement } from '@/shared/utils/mmPlacement';
 import { resizeByMm } from '@/shared/utils/mmResize';
+import { snapResizeToWall } from '@/shared/utils/wallSnap';
 import { binMmBox } from '@/shared/utils/placedBody';
 import { calculateResizeRect, capturePointer } from './interaction';
 import { findBinById } from '@/shared/utils/entity';
@@ -27,6 +28,7 @@ import type {
   Rect,
   ValidationReason,
   BlockingInfo,
+  WallSnap,
 } from '@/core/types';
 
 type ResizeInteraction = Extract<Interaction, { type: 'resize' }>;
@@ -42,6 +44,7 @@ type ResizeInteraction = Extract<Interaction, { type: 'resize' }>;
  * - **Half-bin aware**: Supports 0.5 unit increments when half-bin mode is enabled
  * - **Millimeters**: Follows the pointer in steps of 0.5 mm when that setting is on, for a
  *   single bin that can have a size in mm
+ * - **Walls**: A single bin ends at the wall of a neighbor that reaches past its cells
  *
  * ## Validation
  *
@@ -180,6 +183,7 @@ export function useResizeInteraction(context: InteractionContext): ModeHandlers<
       let isSnapped = false;
       let invalidReason: ValidationReason | undefined;
       let blockingInfo: BlockingInfo | undefined;
+      let wall: WallSnap | null = null;
       const otherBinIds = new Set(interaction.binIds);
 
       const halfGridModeNow = useHalfGridModeStore.getState().halfGridMode;
@@ -197,6 +201,16 @@ export function useResizeInteraction(context: InteractionContext): ModeHandlers<
           layout.drawer,
           minSizeNow
         );
+
+        if (interaction.binIds.length === 1 && !ctrlKeyRef.current) {
+          wall = snapResizeToWall(bin, layout, interaction.handle, newRect);
+          if (wall) {
+            const { overhang: _, ...cells } = wall.placement;
+            newRects.set(binId, cells);
+            isSnapped = true;
+            break;
+          }
+        }
 
         const result = canPlaceBin(
           {
@@ -253,6 +267,7 @@ export function useResizeInteraction(context: InteractionContext): ModeHandlers<
         isSnapped,
         invalidReason,
         blockingInfo,
+        wall: wall ?? undefined,
       });
     },
     [layout, activeLayerId, setInteraction, ctrlKeyRef, moveInMm]
@@ -283,6 +298,13 @@ export function useResizeInteraction(context: InteractionContext): ModeHandlers<
       const { overhang } = interaction.mm;
       const rect = interaction.currentRects.get(binId);
       if (rect && overhang) execute(() => updateBin(binId, { ...rect, overhang }));
+      return;
+    }
+
+    if (interaction.wall) {
+      const [binId] = interaction.binIds;
+      const { placement } = interaction.wall;
+      execute(() => updateBin(binId, { ...placement }));
       return;
     }
 
