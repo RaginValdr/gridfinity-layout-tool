@@ -29,6 +29,7 @@ import { computeMatchedFootLattice } from '@/shared/utils/fractionalEdge';
 import { placedCellMask } from '@/shared/utils/binShape';
 import { MASK_CELLS_PER_UNIT } from '@/shared/utils/cellMask';
 import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
+import { placedFeet, withPlacedFeet } from '@/shared/utils/placedBinExport';
 import { overhangInDesign } from '@/shared/utils/placementTurn';
 
 interface CreateFromBinParams {
@@ -207,17 +208,15 @@ export function useCreateFromBin(): void {
       source === undefined || source.layerId === STAGING_ID
         ? null
         : resolveBinOverhang(source, layoutState.layout, undefined, plainParams);
-    const binParams =
-      source === undefined || reach === null
+    const standing = source && (shape ? { ...source, halfTurned: false } : source);
+    const reachParams =
+      standing === undefined || reach === null
         ? plainParams
-        : {
-            ...plainParams,
-            overhang: overhangInDesign(
-              reach,
-              shape ? { ...source, halfTurned: false } : source,
-              plainParams
-            ),
-          };
+        : { ...plainParams, overhang: overhangInDesign(reach, standing, plainParams) };
+    // The designer then shows the feet that the bin prints on where it stands.
+    const binParams = standing
+      ? withPlacedFeet(reachParams, placedFeet(standing, plainParams, layoutState.layout, reach))
+      : plainParams;
 
     // Set the dimensions (don't use setParams as it pushes to history)
     // We want a clean slate, not an undo state with default params

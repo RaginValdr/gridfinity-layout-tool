@@ -11,6 +11,7 @@ import { calcMaxGridUnits } from '@/core/constants';
 import { generateEnhancedPrintList } from '@/features/print-export/utils/split';
 import type { PrintSplitFit } from '@/features/print-export/utils/split';
 import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
+import { linkedPlacedFeet } from '@/shared/utils/footHold';
 import { placedSlant } from '@/shared/utils/placedSlant';
 import { placementCaption } from '@/shared/utils/placedCaption';
 import { effectiveGridUnitMmY } from '@/core/types';
@@ -40,6 +41,7 @@ import { useLinkedDesignOverhangs } from '@/shared/hooks/useLinkedDesignOverhang
 import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
 import { useLinkedDesignsKeptWhole } from '@/shared/hooks/useLinkedDesignsKeptWhole';
 import { useLinkedDesignSplitGrids } from '@/shared/hooks/useLinkedDesignSplitGrids';
+import { useSlantLayout } from '@/shared/hooks/useSlantLayout';
 import { placedBinSplitGrid } from '@/shared/utils/splitFootCells';
 import type { LabelPlateWidthU } from '@/shared/constants/labelPlates';
 import { useTranslation } from '@/i18n';
@@ -132,6 +134,7 @@ export function usePrintList(): UsePrintListReturn {
   const gridUnitMmY = effectiveGridUnitMmY(layout);
   const { printBedSize, printBedDepth, gridUnitMm, baseplateParams } = layout;
   const { drawer: layoutDrawer, heightUnitMm, lowProfileBase } = layout;
+  const placementLayout = useSlantLayout();
   const drawerWidth = layout.drawer.width;
   const drawerDepth = layout.drawer.depth;
   const splitFit = useMemo(
@@ -165,7 +168,15 @@ export function usePrintList(): UsePrintListReturn {
         }),
       splitsFor: (bin) =>
         bin.linkedDesignId === undefined || !designsKeptWhole.has(bin.linkedDesignId),
-      splitGridFor: (bin) => placedBinSplitGrid(bin, designSplitGrids, layoutDrawer),
+      // Reads the registry as well, as `designSplitGrids` does.
+      feetFor: (bin) => linkedPlacedFeet(bin, placementLayout)?.feet,
+      splitGridFor: (bin) =>
+        placedBinSplitGrid(
+          bin,
+          designSplitGrids,
+          layoutDrawer,
+          linkedPlacedFeet(bin, placementLayout)?.feet
+        ),
       appSplitMode,
     }),
     [
@@ -179,6 +190,7 @@ export function usePrintList(): UsePrintListReturn {
       heightUnitMm,
       lowProfileBase,
       baseplateParams,
+      placementLayout,
       designOverhangs,
       designKinds,
       designsKeptWhole,

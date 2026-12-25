@@ -152,6 +152,7 @@ const PLACE_FIT_TEXT: Readonly<Record<PlaceFit, string>> = {
   extended: 'extended to fit',
   slanted: 'slanted for its row',
   turned: 'turned a quarter',
+  halfFeet: 'on half feet',
 };
 
 /**

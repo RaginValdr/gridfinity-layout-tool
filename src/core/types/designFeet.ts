@@ -12,4 +12,6 @@ export interface DesignFeetFacts {
   readonly latticeY: 'grid' | 'half';
   /** How far the feet under the design's own overhang reach; absent without any. */
   readonly overhangMm?: WallTaperSides;
+  /** Detachable or cut to a custom shape, so half sockets can't replace them where a bin stands. */
+  readonly fixed?: true;
 }

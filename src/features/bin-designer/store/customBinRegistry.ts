@@ -8,6 +8,7 @@
  */
 
 import { bodyOverhang } from '@/shared/utils/bodyShape';
+import { designFeetFacts } from '@/shared/utils/designFeet';
 import type {
   DesignFeetFacts,
   DesignId,
@@ -35,12 +36,12 @@ import {
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { migrateSlant, slantBlocker } from '@/shared/utils/slantPlan';
 import type { SeatedLidFacts } from '@/shared/utils/linkedRise';
-import { hasOverhang, overhangBaseSides } from '@/shared/utils/overhang';
+import { hasOverhang } from '@/shared/utils/overhang';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { wellFormedCellMask } from '@/shared/utils/binShape';
 import type { CellMask } from '@/shared/utils/cellMask';
 import type { BinParams, SavedDesign } from '../types';
-import { hasDetachableFeet, isSocketlessBase, resolveTrayBottomConfig } from '../types/base';
+import { isSocketlessBase, resolveTrayBottomConfig } from '../types/base';
 import { isHingeLid, resolveLidPlateThickness } from '../types/lid';
 import { migrateParams } from '../constants/paramMigration';
 import { designFootprint } from '../utils/designKind';
@@ -357,19 +358,9 @@ export function registryOverhangFields(
   return { overhangMm: { left: o.left, right: o.right, front: o.front, back: o.back } };
 }
 
-/** The feet under the design, one for each pocket or part of a pocket. */
+/** Where the design's feet stand. */
 export function registryFeetFields(params: BinParams): Pick<CustomBinRef, 'feet'> {
-  const { base } = params;
-  if (isSocketlessBase(base.style)) return { feet: undefined };
-  // Detachable feet follow the lattice whatever the half-socket switch stores.
-  const halfSockets = base.halfSockets && !hasDetachableFeet(base);
-  const { latticeX, latticeY } = binFootFacts({ ...params, base: { ...base, halfSockets } });
-  const overhang = bodyOverhang(params);
-  const under = overhangBaseSides(overhang);
-  const reaches = overhang.feet && hasOverhang({ ...overhang, ...under });
-  return {
-    feet: { halfSockets, latticeX, latticeY, ...(reaches ? { overhangMm: under } : {}) },
-  };
+  return { feet: designFeetFacts(params) };
 }
 
 /** How the design splits to fit a print bed. */
@@ -645,12 +636,18 @@ const isLattice = (v: unknown): v is 'grid' | 'half' => v === 'grid' || v === 'h
 
 function parseFeetFacts(raw: unknown): DesignFeetFacts | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
-  const { halfSockets, latticeX, latticeY, overhangMm } = raw as Record<string, unknown>;
+  const { halfSockets, latticeX, latticeY, overhangMm, fixed } = raw as Record<string, unknown>;
   if (typeof halfSockets !== 'boolean' || !isLattice(latticeX) || !isLattice(latticeY)) {
     return undefined;
   }
   const sides = parseSides(overhangMm);
-  return { halfSockets, latticeX, latticeY, ...(sides ? { overhangMm: sides } : {}) };
+  return {
+    halfSockets,
+    latticeX,
+    latticeY,
+    ...(sides ? { overhangMm: sides } : {}),
+    ...(fixed === true ? { fixed } : {}),
+  };
 }
 
 /** All four facts or none: a partial set could not place the cuts. */

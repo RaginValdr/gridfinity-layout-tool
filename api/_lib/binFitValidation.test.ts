@@ -161,6 +161,12 @@ describe('sanitizeBinFitFields', () => {
     expect(result.overhang).not.toHaveProperty('extra');
   });
 
+  it('keeps the marker of a bin that was sized by hand, also on half units', () => {
+    const none = { enabled: true, left: 0, right: 0, front: 0, back: 0, feet: false };
+    const marked = { ...none, sizedInMm: true };
+    expect(sanitizeBinFitFields({ overhang: marked })).toEqual({ overhang: marked });
+  });
+
   it('keeps the marker that lets an overhang grow a custom shape', () => {
     const marked = { ...overhang, customShape: true };
     expect(sanitizeBinFitFields({ overhang: marked })).toEqual({ overhang: marked });

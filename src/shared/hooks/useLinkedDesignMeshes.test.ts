@@ -22,7 +22,11 @@ import {
 import { decodeMeshData } from '@/shared/generation/meshAsset';
 import { meshAssetFile, storeMeshAsset } from '@/shared/generation/meshRefs';
 import { putMeshFile } from '@/shared/generation/meshStore';
-import { loadPersistedBinMesh, savePersistedBinMesh } from '@/shared/generation/meshPersistence';
+import {
+  binMeshCacheKey,
+  loadPersistedBinMesh,
+  savePersistedBinMesh,
+} from '@/shared/generation/meshPersistence';
 import { bridgeManager } from '@/shared/generation/bridge';
 import type { KernelName } from '@/shared/generation/bridge';
 import type { MeshData } from '@/shared/types/generation';
@@ -684,6 +688,67 @@ describe('useLinkedDesignMeshes', () => {
       });
       expect(result.current.get(MARGIN_BIN)).toBe(result.current.get(PLAIN_BIN));
       expect(mockLoadDesign).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('a placement that needs other feet than its design', () => {
+    const feet = { halfSockets: false, latticeX: 'grid', latticeY: 'grid' } as const;
+    const builtParams = (): BinParams[] =>
+      vi.mocked(binMeshCacheKey).mock.calls.map(([params]) => params);
+
+    beforeEach(() => {
+      vi.mocked(binMeshCacheKey).mockClear();
+      mockLoadPersistedBinMesh.mockImplementation(async () => makeMesh());
+    });
+
+    afterEach(() => resetAllStores());
+
+    it('builds it on half sockets, apart from a bin that its own feet hold', async () => {
+      mockUseCustomBins.mockReturnValue([makeRegistryRef({ feet })]);
+      mockLoadDesign.mockResolvedValue(ok(makeBinDesign()));
+      const size = { linkedDesignId: D1, width: gridUnits(2) };
+      const held = createTestBin({ id: binId('held'), ...size });
+      const across = createTestBin({
+        id: binId('across'),
+        x: gridUnits(1.5),
+        y: gridUnits(1),
+        overhang: { left: 0, right: 0, front: 0, back: 0, feet: false, sizedInMm: true },
+        ...size,
+      });
+      const bins = [held, across];
+      const { result } = renderHook(() => useLinkedDesignMeshes(bins));
+
+      await waitFor(() => expect(result.current.size).toBe(2));
+      expect(result.current.get(held.id)?.sig).not.toBe(result.current.get(across.id)?.sig);
+      expect(builtParams().map((p) => p.base.halfSockets)).toEqual([false, true]);
+      expect(result.current.get(across.id)?.overhangBuiltIn).toBeUndefined();
+    });
+
+    it("builds the placement's overhang in where feet stand under it", async () => {
+      mockUseCustomBins.mockReturnValue([makeRegistryRef({ feet, width: 0.5 })]);
+      mockLoadDesign.mockResolvedValue(ok(makeBinDesign({ width: 0.5 })));
+      const bin = createTestBin({
+        linkedDesignId: D1,
+        x: gridUnits(0.5),
+        width: gridUnits(0.5),
+        overhang: {
+          enabled: true,
+          left: 0,
+          right: 10.5,
+          front: 0,
+          back: 0,
+          feet: false,
+          sizedInMm: true,
+        },
+      });
+      const bins = [bin];
+      const { result } = renderHook(() => useLinkedDesignMeshes(bins));
+
+      await waitFor(() => expect(result.current.get(bin.id)?.overhangBuiltIn).toBe(true));
+      expect(builtParams()[0]).toMatchObject({
+        base: { halfSockets: true },
+        overhang: { right: 10.5, feet: true },
+      });
     });
   });
 

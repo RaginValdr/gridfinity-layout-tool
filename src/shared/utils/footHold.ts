@@ -1,4 +1,12 @@
-import type { Bin, BinId, Layout } from '@/core/types';
+import type {
+  Bin,
+  BinId,
+  DesignFeetFacts,
+  Drawer,
+  FractionalEdge,
+  Layout,
+  OverhangConfig,
+} from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
 import { decomposeAxis, frameCells, type CellInfo } from '@/shared/generation/cellDecomposition';
@@ -11,7 +19,8 @@ import {
 import type { GridPitch } from '@/shared/generation/gridPitch';
 import { linkedExcessCacheKey } from './collision';
 import { resolveBinOverhang } from './drawerMargin';
-import { linkedDesignFacts, type LinkedSlantFacts } from './linkedDesignFacts';
+import type { OverhangLayout } from './drawerMargin';
+import { linkedDesignFacts } from './linkedDesignFacts';
 import { resolveOverhang, type ResolvedOverhang } from './overhang';
 import { hasDesignFootprint, isTurnedPlacement, overhangInDesign } from './placementTurn';
 import { getRestingStack } from './restingStack';
@@ -23,6 +32,32 @@ import { getRestingStack } from './restingStack';
  * - `slides`: every foot drops in, but none reaches one of the four sides.
  */
 export type FootHoldIssue = 'straddles' | 'slides';
+
+/**
+ * The feet a placed bin prints with:
+ * - `own`: those of its design.
+ * - `half`: half sockets in place of them.
+ * - `halfAndOverhang`: half sockets, and feet under the placement's overhang.
+ */
+export type PlacedFeet = 'own' | 'half' | 'halfAndOverhang';
+
+/** What the feet of a placed bin depend on, apart from the bin. */
+export interface FootHoldLayout extends Pick<
+  Layout,
+  'gridUnitMm' | 'gridUnitMmY' | 'baseplateParams'
+> {
+  readonly drawer: Pick<Drawer, 'width' | 'depth' | 'fractionalEdgeX' | 'fractionalEdgeY'>;
+}
+
+/** A design as far as its feet go. */
+export interface FootedDesign {
+  readonly width: number;
+  readonly depth: number;
+  readonly feet: DesignFeetFacts;
+  readonly cellMask?: Bin['cellMask'];
+  readonly fractionalEdgeX?: FractionalEdge;
+  readonly fractionalEdgeY?: FractionalEdge;
+}
 
 /** From and to along one axis, in mm from the drawer grid's left front corner. */
 type Span = readonly [from: number, to: number];
@@ -38,7 +73,7 @@ const EPS_MM = 1e-3;
 const spanAround = (center: number, size: number): Span => [center - size / 2, center + size / 2];
 
 /** The baseplate's pockets along one axis, those in an over-tiled margin included. */
-function pocketSpans(layout: Layout, axis: 'x' | 'y'): Span[] {
+function pocketSpans(layout: FootHoldLayout, axis: 'x' | 'y'): Span[] {
   const { drawer, baseplateParams: plate } = layout;
   const x = axis === 'x';
   const units = x ? drawer.width : drawer.depth;
@@ -76,41 +111,30 @@ function pocketSpans(layout: Layout, axis: 'x' | 'y'): Span[] {
   return spans;
 }
 
-/** The overhang that the feet reach under, in the design's own frame. */
-function footOverhang(
-  bin: Bin,
-  layout: Layout,
-  design: { readonly width: number; readonly depth: number },
-  facts: LinkedSlantFacts
-): ResolvedOverhang | null {
-  const placed = resolveBinOverhang(bin, layout, facts.kind);
-  const own = facts.feet?.overhangMm;
-  const overhang = placed
-    ? resolveOverhang(overhangInDesign(placed, bin, design))
-    : resolveOverhang(own && { ...own, feet: true });
-  return overhang.feet ? overhang : null;
+interface FeetPlan {
+  readonly feet: DesignFeetFacts;
+  /** The overhang that the feet reach under, in the design's own frame. */
+  readonly overhang: ResolvedOverhang | null;
 }
 
-/** Where a placed bin's feet stand, or null where the registry does not know them. */
-function placedFeet(bin: Bin, layout: Layout): FootRect[] | null {
-  const facts =
-    bin.linkedDesignId === undefined ? undefined : linkedDesignFacts(bin.linkedDesignId);
-  const { width, depth, feet } = facts ?? {};
-  if (!facts || !feet || width === undefined || depth === undefined) return null;
-  if (!hasDesignFootprint(bin, { width, depth })) return null;
-
-  const design = { width, depth };
+/** Where a placed bin's feet stand. */
+function footRects(
+  bin: Bin,
+  layout: FootHoldLayout,
+  design: FootedDesign,
+  { feet, overhang }: FeetPlan
+): FootRect[] {
+  const { width, depth, cellMask } = design;
   const turned = isTurnedPlacement(bin, design);
   const unitX = layout.gridUnitMm;
   const unitY = effectiveGridUnitMmY(layout);
   const pitch: GridPitch = turned ? { x: unitY, y: unitX } : { x: unitX, y: unitY };
   const edge = {
-    x: facts.fractionalEdgeX ?? DEFAULT_FRACTIONAL_EDGE.x,
-    y: facts.fractionalEdgeY ?? DEFAULT_FRACTIONAL_EDGE.y,
+    x: design.fractionalEdgeX ?? DEFAULT_FRACTIONAL_EDGE.x,
+    y: design.fractionalEdgeY ?? DEFAULT_FRACTIONAL_EDGE.y,
   };
-  const overhang = footOverhang(bin, layout, design, facts);
   const cells = [
-    ...filledSocketCells(width, depth, facts.cellMask, pitch, feet, edge),
+    ...filledSocketCells(width, depth, cellMask, pitch, feet, edge),
     ...(overhang ? overhangFootCells(width, depth, overhang, pitch, feet, edge) : []),
   ];
 
@@ -146,22 +170,83 @@ function heldEnds(
 }
 
 /**
- * Whether the baseplate holds a bin that stands on it. One foot against each
- * side of a pocket is enough, and it need not be the same foot or pocket.
- *
- * Null as well for a bin whose feet are unknown: one with no design, which gets
- * feet to match its place once it has one, or one with a base that has none.
+ * Whether the baseplate holds a bin that stands on these feet. One foot against
+ * each side of a pocket is enough, and it need not be the same foot or pocket.
  */
-export function footHoldIssue(bin: Bin, layout: Layout): FootHoldIssue | null {
-  if (bin.layerId === STAGING_ID) return null;
-  const feet = placedFeet(bin, layout);
-  if (!feet || feet.length === 0) return null;
+function holdIssue(feet: readonly FootRect[], layout: FootHoldLayout): FootHoldIssue | null {
+  if (feet.length === 0) return null;
   const spansX = feet.map((foot) => foot.x);
   const spansY = feet.map((foot) => foot.y);
   const x = heldEnds(spansX, pocketSpans(layout, 'x'));
   const y = heldEnds(spansY, pocketSpans(layout, 'y'));
   if (!x || !y) return 'straddles';
   return x.from && x.to && y.from && y.to ? null : 'slides';
+}
+
+/**
+ * Picks the feet that hold a bin where it stands. The design's own come first,
+ * so a bin that they hold prints as designed. Half sockets fit a pocket at every
+ * half step, and feet under the overhang can reach the ridge that they miss.
+ * With `issue` set nothing holds the bin, and it keeps the feet of its design,
+ * as does one in the stash or no longer of the design's size. A bin whose size
+ * was not set by hand keeps them too, so an existing layout prints as before.
+ *
+ * `overhang` is the placement's, in the drawer; null leaves the design its own.
+ */
+export function choosePlacedFeet(
+  bin: Bin,
+  layout: FootHoldLayout,
+  design: FootedDesign,
+  overhang: OverhangConfig | null
+): { readonly feet: PlacedFeet; readonly issue: FootHoldIssue | null } {
+  const { feet: own } = design;
+  if (bin.layerId === STAGING_ID || !hasDesignFootprint(bin, design)) {
+    return { feet: 'own', issue: null };
+  }
+  const placed = overhang && resolveOverhang(overhangInDesign(overhang, bin, design));
+  const reach = placed ?? resolveOverhang(own.overhangMm && { ...own.overhangMm, feet: true });
+  const under = reach.feet ? reach : null;
+
+  const issue = holdIssue(footRects(bin, layout, design, { feet: own, overhang: under }), layout);
+  const halfUnitMm = Math.min(layout.gridUnitMm, effectiveGridUnitMmY(layout)) / 2;
+  const free = bin.overhang?.sizedInMm === true && !own.fixed;
+  if (!issue || !free || halfUnitMm < MIN_FOOT_TILE_MM) return { feet: 'own', issue };
+
+  const feet: DesignFeetFacts = { ...own, halfSockets: true };
+  const half = footRects(bin, layout, design, { feet, overhang: under });
+  if (placed && !placed.feet) {
+    const all = footRects(bin, layout, design, { feet, overhang: { ...placed, feet: true } });
+    if (all.length > half.length && !holdIssue(all, layout)) {
+      return { feet: 'halfAndOverhang', issue: null };
+    }
+  }
+  return holdIssue(half, layout) ? { feet: 'own', issue } : { feet: 'half', issue: null };
+}
+
+/**
+ * The feet of a linked bin as the registry knows its design, or null where the
+ * registry has none for it.
+ */
+export function linkedPlacedFeet(
+  bin: Bin,
+  layout: FootHoldLayout & OverhangLayout
+): ReturnType<typeof choosePlacedFeet> | null {
+  const facts =
+    bin.linkedDesignId === undefined ? undefined : linkedDesignFacts(bin.linkedDesignId);
+  const { width, depth, feet } = facts ?? {};
+  if (!facts || !feet || width === undefined || depth === undefined) return null;
+  const overhang = resolveBinOverhang(bin, layout, facts.kind);
+  return choosePlacedFeet(bin, layout, { ...facts, width, depth, feet }, overhang);
+}
+
+/**
+ * Why the baseplate does not hold a bin on the feet that it prints with.
+ *
+ * Null as well for a bin whose feet are unknown: one with no design, which gets
+ * feet to match its place once it has one, or one with a base that has none.
+ */
+export function footHoldIssue(bin: Bin, layout: Layout): FootHoldIssue | null {
+  return linkedPlacedFeet(bin, layout)?.issue ?? null;
 }
 
 let issueCache: {

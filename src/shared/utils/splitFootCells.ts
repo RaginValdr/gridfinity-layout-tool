@@ -3,6 +3,7 @@ import type { DesignId, DesignSplitGridFacts, FractionalEdge } from '@/core/type
 import { decomposeAxis } from '@/shared/generation/cellDecomposition';
 import { resolveSocketCellPlan } from '@/shared/generation/socketCellPlan';
 import { MIN_PRINTABLE_TILE_MM } from '@/shared/generation/generatorConstants';
+import type { PlacedFeet } from './footHold';
 import { isTurnedPlacement } from './placementTurn';
 import { getSplitPieceSizes, type SplitMode } from './splitPositions';
 
@@ -184,14 +185,21 @@ export interface LinkedSplitGrid {
 /**
  * The split facts of a placed bin: its design's from the registry, standard feet
  * for a plain bin (its half foot on the drawer's fractional side), and none for
- * a linked design the registry holds no feet for, which cuts equal pieces.
+ * a linked design the registry holds no feet for, which cuts equal pieces. A bin
+ * on half sockets of its own (`linkedPlacedFeet`) is cut between those.
  */
 export function placedBinSplitGrid(
   bin: { readonly width: number; readonly depth: number; readonly linkedDesignId?: DesignId },
   linkedGrids: ReadonlyMap<DesignId, LinkedSplitGrid>,
-  drawer: { readonly fractionalEdgeX?: FractionalEdge; readonly fractionalEdgeY?: FractionalEdge }
+  drawer: { readonly fractionalEdgeX?: FractionalEdge; readonly fractionalEdgeY?: FractionalEdge },
+  feet: PlacedFeet = 'own'
 ): LinkedSplitGrid | undefined {
-  if (bin.linkedDesignId !== undefined) return linkedGrids.get(bin.linkedDesignId);
+  if (bin.linkedDesignId !== undefined) {
+    const linked = linkedGrids.get(bin.linkedDesignId);
+    return !linked || feet === 'own'
+      ? linked
+      : { ...linked, splitGrid: { ...linked.splitGrid, halfSockets: true } };
+  }
   return {
     width: bin.width,
     depth: bin.depth,

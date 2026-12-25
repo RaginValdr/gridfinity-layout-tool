@@ -227,12 +227,12 @@ describe('useCreateFromBin', () => {
       useLayoutStore.setState({ layout: createTestLayout({ bins: [bin] }) });
     }
 
-    function createFromSource(): void {
+    function createFromSource(width = '2'): void {
       setUrlParams({
         createFrom: 'bin',
         linkBin: 'bin-123',
         name: 'Placed Bin',
-        width: '2',
+        width,
         depth: '3',
         height: '4',
       });
@@ -295,6 +295,21 @@ describe('useCreateFromBin', () => {
       placeSource({ overhang: reach });
       createFromSource();
       await waitFor(() => expect(useDesignerStore.getState().params.overhang).toEqual(reach));
+    });
+
+    it('puts feet under the overhang where only those hold the bin', async () => {
+      const narrow = { ...reach, right: 10.5, back: 0 };
+      placeSource({
+        x: gridUnits(0.5),
+        width: gridUnits(0.5),
+        overhang: { ...narrow, sizedInMm: true },
+      });
+      createFromSource('0.5');
+      await waitFor(() => {
+        const { base, overhang } = useDesignerStore.getState().params;
+        expect(base.halfSockets).toBe(true);
+        expect(overhang).toEqual({ ...narrow, feet: true });
+      });
     });
 
     it('turns the overhang to the way the design faces', async () => {

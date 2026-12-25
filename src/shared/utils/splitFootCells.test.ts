@@ -316,6 +316,24 @@ describe('the app default', () => {
     });
   });
 
+  it('cuts a bin that gets half sockets as the export cuts its design on them', () => {
+    const design = { ...DEFAULT_BIN_PARAMS, width: 5, depth: 2, splitMode: 'gridLines' as const };
+    const id = 'd' as DesignId;
+    const registry = new Map([
+      [id, { width: 5, depth: 2, mode: design.splitMode, splitGrid: binFootFacts(design) }],
+    ]);
+    const bin = { width: 5, depth: 2, linkedDesignId: id };
+    const size = { width: 3, depth: 2 };
+    const pieces = (feet: 'own' | 'half'): readonly number[] =>
+      placedBinSplitPieces(bin, size, placedBinSplitGrid(bin, registry, {}, feet), units, 'equal')
+        .widths;
+    const onHalf = { ...design, base: { ...design.base, halfSockets: true } };
+
+    expect(pieces('own')).toEqual([3, 2]);
+    expect(pieces('half')).toEqual([2.5, 2.5]);
+    expect(binSplitCuts(onHalf, size, 'equal').cutPlanesX).toEqual([0]);
+  });
+
   it('cuts a linked design the registry holds no feet for into equal pieces', () => {
     const missing = placedBinSplitGrid(
       { width: 5, depth: 2, linkedDesignId: 'gone' as DesignId },

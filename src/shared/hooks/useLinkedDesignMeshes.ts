@@ -25,6 +25,11 @@
  * that carries its own overhang, built without it, or the preview would show
  * both. Every other bin shares the design's single mesh.
  *
+ * A bin that its design's feet do not hold prints on half sockets
+ * (`choosePlacedFeet`), so it gets a variant on those. Where feet stand under
+ * the overhang as well, that variant has the placement's overhang built in, and
+ * no strips are drawn for it.
+ *
  * A labeled bin whose design takes its layout label as the tab caption
  * (`withPlacedTabCaption`) gets its own variant as well. Whether a design takes
  * one is only known once its params load, so such a bin shows the design's
@@ -33,7 +38,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import type { Bin, BinId, DesignId, SlantConfig } from '@/core/types';
+import type { Bin, BinId, DesignId, OverhangConfig, SlantConfig } from '@/core/types';
 import type { BinParams } from '@/shared/types/bin';
 import { isOk } from '@/core/result';
 import { loadDesign, useCustomBins, type SavedDesign } from '@/features/bin-designer';
@@ -59,7 +64,11 @@ import type { LayoutUnits } from '@/shared/generation/layoutUnits';
 import { useLayoutUnits } from '@/shared/hooks/useLayoutUnits';
 import { pairPartner } from '@/shared/utils/binPairs';
 import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
-import { placedSideInDesign } from '@/shared/utils/placementTurn';
+import { choosePlacedFeet } from '@/shared/utils/footHold';
+import type { PlacedFeet } from '@/shared/utils/footHold';
+import { overhangKey, resolveOverhang } from '@/shared/utils/overhang';
+import { withPlacedFeet } from '@/shared/utils/placedBinExport';
+import { overhangInDesign, placedSideInDesign } from '@/shared/utils/placementTurn';
 import {
   placementCaption,
   takesPlacedTabCaption,
@@ -84,6 +93,8 @@ export interface LinkedDesignMesh {
   readonly body?: DesignBody;
   /** The units that it was built in. Parametric bins only. */
   readonly units?: LayoutUnits;
+  /** The placement's overhang is part of the mesh, with feet under it. */
+  readonly overhangBuiltIn?: boolean;
 }
 
 // Module-level cache shared across preview mounts. null = unsupported kind,
@@ -273,6 +284,9 @@ interface MeshRequest {
   readonly id: DesignId;
   readonly updatedAt: string;
   readonly stripOwnOverhang: boolean;
+  readonly feet: PlacedFeet;
+  /** The placement's overhang, in the design's frame, where feet stand under it. */
+  readonly overhang?: OverhangConfig;
   /**
    * A placed slant, in the design's frame, built in place of the design's own;
    * null builds the design upright.
@@ -285,12 +299,16 @@ interface MeshRequest {
 
 function previewParams(params: BinParams, request: MeshRequest, nozzleSizeMm: number): BinParams {
   const ownOverhang = request.stripOwnOverhang ? withoutOwnOverhang(params) : params;
+  const footed = withPlacedFeet(
+    request.overhang ? { ...params, overhang: request.overhang } : ownOverhang,
+    request.feet
+  );
   // The export does the same: the placed slant replaces the design's, and the
   // lip goes with it.
   const source =
     request.slant === undefined
-      ? ownOverhang
-      : normalizeSlant({ ...ownOverhang, slant: request.slant ?? undefined });
+      ? footed
+      : normalizeSlant({ ...footed, slant: request.slant ?? undefined });
 
   // Nozzle-merged (transient) so a socket bin's pocket matches the live print
   // setting and shares the same cache key the designer preview persists under.
@@ -368,6 +386,7 @@ async function resolveDesignMesh(
     depth: params.depth,
     body: designBody(genParams),
     units: request.units,
+    ...(request.overhang ? { overhangBuiltIn: true } : {}),
   };
   const persisted = await loadPersistedBinMesh(persistKey);
   if (persisted) {
@@ -498,14 +517,15 @@ export function useLinkedDesignMeshes(bins: Bin[]): Map<BinId, LinkedDesignMesh>
       // `overhangMm` is parts standing past its plate. `overhangMm` answers
       // "does the design carry one" without loading its params; with none,
       // stripping changes nothing and the bin keeps the shared mesh.
-      const placedOverhang =
-        resolveBinOverhang(bin, { drawer, baseplateParams, ...units }, ref.kind) !== null;
-      const stripOwnOverhang = parametric && ref.overhangMm !== undefined && placedOverhang;
+      const layout = { drawer, baseplateParams, ...units };
+      const placedOverhang = resolveBinOverhang(bin, layout, ref.kind);
+      const stripOwnOverhang =
+        parametric && ref.overhangMm !== undefined && placedOverhang !== null;
       // As the export builds it: an overhang of the placement's own keeps the
       // bin upright, even a design that leans, and a placed slant faces the
       // drawer, so a turned placement builds it turned back.
       let slant: SlantConfig | null | undefined;
-      if (parametric && placedOverhang) {
+      if (parametric && placedOverhang !== null) {
         slant = ref.slant?.config ? null : undefined;
       } else if (parametric && bin.slant) {
         slant = { ...bin.slant, side: placedSideInDesign(bin.slant.side, bin, ref) };
@@ -513,6 +533,18 @@ export function useLinkedDesignMeshes(bins: Bin[]): Map<BinId, LinkedDesignMesh>
       // A rest comes out of its block's mesh, so it is built the way the block stands.
       const block = bin.pairRole === 'rest' ? pairPartner(bin, bins) : undefined;
       const placedUnits = unitsForPlacement(units, block ?? bin, ref);
+      const feet = ref.feet
+        ? choosePlacedFeet(
+            block ?? bin,
+            layout,
+            { ...ref, feet: ref.feet },
+            block ? resolveBinOverhang(block, layout, ref.kind) : placedOverhang
+          ).feet
+        : 'own';
+      const overhang =
+        feet === 'halfAndOverhang' && placedOverhang !== null
+          ? overhangInDesign(placedOverhang, bin, ref)
+          : undefined;
       // Quantize the nozzle so float noise (e.g. 0.6000000000000001) can't
       // fragment the cache key into avoidable misses.
       const key = `${ref.id}:${ref.updatedAt}:n${nozzleSizeMm.toFixed(3)}${
@@ -524,11 +556,13 @@ export function useLinkedDesignMeshes(bins: Bin[]): Map<BinId, LinkedDesignMesh>
           : slant
             ? `:slant${slant.angleDeg}${slant.side}${slant.endSupport ? 's' : ''}`
             : ''
-      }`;
+      }${feet === 'own' ? '' : `:half${overhang ? overhangKey(resolveOverhang(overhang)) : ''}`}`;
       const request: MeshRequest = {
         id: ref.id,
         updatedAt: ref.updatedAt,
         stripOwnOverhang,
+        feet,
+        ...(overhang ? { overhang } : {}),
         units: placedUnits,
         ...(slant !== undefined ? { slant } : {}),
       };

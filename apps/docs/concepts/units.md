@@ -113,7 +113,7 @@ A foot drops in only when it lands inside one pocket of the baseplate. So a bin 
 | Use it for            | A drawer a little too wide for whole units, or a bin between two sizes   | A bin that you move between whole and half positions   | A bin that always sits half a unit off the grid                             |
 | Number of feet, 3 × 3 | 9, as without it                                                         | 36                                                     | 16, with both axes set to half                                              |
 
-When a bin sits half a unit off the grid but its feet are for the grid, the bin designer shows a warning. Pick one of the two foot settings for that bin. [The base](../designer/base#use-half-size-feet) shows both.
+When a bin sits half a unit off the grid but its feet are for the grid, the bin designer shows a warning. Pick one of the two foot settings for that bin. [The base](../designer/base#use-half-size-feet) shows both. In a layout, a bin with a size in millimeters [gets half-size feet](../layouts/placing-bins#feet-that-fit-the-place-of-a-bin) in the export when its own feet don't hold it.
 
 When the drawer width or depth ends in a half unit, <Ui k="sidebar.halfUnitEdgePosition" /> appears. Use it to pick the side that gets the half column: <Ui k="sidebar.left" /> or <Ui k="sidebar.right" />. For the half row, pick <Ui k="sidebar.bottom" /> or <Ui k="sidebar.top" />.
 

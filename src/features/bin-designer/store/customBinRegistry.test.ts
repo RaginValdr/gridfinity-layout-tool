@@ -765,7 +765,18 @@ describe('customBinRegistry', () => {
 
     it('reads the lattice of detachable feet, which half sockets do not change', () => {
       const params = withBase({ halfSockets: true, feet: 'detachable', footLatticeY: 'half' });
-      expect(registryFeetFields(params).feet).toEqual({ ...FEET, latticeY: 'half' });
+      expect(registryFeetFields(params).feet).toEqual({
+        ...FEET,
+        latticeY: 'half',
+        fixed: true,
+      });
+    });
+
+    it('marks the feet that half sockets cannot replace', () => {
+      expect(registryFeetFields(DEFAULT_BIN_PARAMS).feet?.fixed).toBeUndefined();
+      expect(registryFeetFields(withBase({ feet: 'detachable' })).feet?.fixed).toBe(true);
+      const cellMask = { cols: 2, rows: 2, cells: [1, 1, 1, 0] as (0 | 1)[] };
+      expect(registryFeetFields({ ...DEFAULT_BIN_PARAMS, cellMask }).feet?.fixed).toBe(true);
     });
 
     it('records an overhang only as far as feet stand under it', () => {
@@ -789,9 +800,11 @@ describe('customBinRegistry', () => {
 
     it('round-trips through storage', () => {
       const params = { ...DEFAULT_BIN_PARAMS, overhang: { ...overhang, feet: true } };
-      const fields = registryFeetFields(params);
-      upsertRegistryEntry({ ...makeRef('d1'), ...fields });
-      expect(loadRegistry()[0]?.feet).toEqual(fields.feet);
+      for (const design of [params, withBase({ feet: 'detachable' })]) {
+        const fields = registryFeetFields(design);
+        upsertRegistryEntry({ ...makeRef('d1'), ...fields });
+        expect(loadRegistry()[0]?.feet).toEqual(fields.feet);
+      }
     });
 
     it.each([true, { ...FEET, latticeX: 'diagonal' }, { latticeX: 'grid', latticeY: 'grid' }])(

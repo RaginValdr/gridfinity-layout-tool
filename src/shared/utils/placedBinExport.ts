@@ -6,7 +6,10 @@ import {
 } from '@/shared/generation/layoutUnits';
 import type { LayoutUnits } from '@/shared/generation/layoutUnits';
 import type { BinParams } from '@/shared/types/bin';
+import { designFeetFacts } from './designFeet';
 import { resolveBinOverhang } from './drawerMargin';
+import { choosePlacedFeet } from './footHold';
+import type { PlacedFeet } from './footHold';
 import { overhangKey as resolvedOverhangKey, resolveOverhang } from './overhang';
 import { placementCaption, withPlacedTabCaption } from './placedCaption';
 import { overhangInDesign, placedSideInDesign } from './placementTurn';
@@ -14,14 +17,17 @@ import { normalizeSlant } from './slantPlan';
 import { withSyncedWallDraft } from './wallDraft';
 
 export interface PlacementLayout extends LayoutUnits, Pick<Layout, 'baseplateParams'> {
-  readonly drawer: Pick<Drawer, 'width' | 'depth'>;
+  readonly drawer: Pick<Drawer, 'width' | 'depth' | 'fractionalEdgeX' | 'fractionalEdgeY'>;
 }
 
-/** `turned`: built on the pitches of a quarter turn, so it fits no bin that stands as designed. */
-export type PlaceFit = 'extended' | 'slanted' | 'turned';
+/**
+ * `turned`: built on the pitches of a quarter turn, so it fits no bin that stands as designed.
+ * `halfFeet`: the design's own feet would not hold it there.
+ */
+export type PlaceFit = 'extended' | 'slanted' | 'turned' | 'halfFeet';
 
 export interface PlacedBinExport {
-  /** The design as this bin prints: its overhang, placed slant and caption, in the layout's units. */
+  /** The design as this bin prints: its overhang, feet, placed slant and caption, in the layout's units. */
   readonly params: BinParams;
   readonly caption: string | null;
   /** What makes it another part than the design's own, for where the bin stands. */
@@ -47,8 +53,10 @@ export function placedBinExport(
   const placed = bin.slant
     ? { ...bin.slant, side: placedSideInDesign(bin.slant.side, bin, designParams) }
     : bin.slant;
+  const feet = placedFeet(bin, layoutParams, layout, drawerOverhang);
+  const footed = withPlacedFeet(fitted, feet);
   const slanted = withSyncedWallDraft(
-    normalizeSlant(placed ? { ...fitted, slant: placed } : fitted)
+    normalizeSlant(placed ? { ...footed, slant: placed } : footed)
   );
   const params = withPlacedTabCaption(slanted, bin.label);
   // Keyed only when the label reaches the mesh, so every other design still
@@ -59,18 +67,40 @@ export function placedBinExport(
   // own height unit can differ at the layout's. The caption is free text, so it comes last.
   const key = `${bin.linkedDesignId ?? ''}|${overhangKey(overhang && params.overhang)}|${placedSlantKey(placed)}|${
     turned ? 'turned' : ''
-  }${caption === null ? '' : `|${caption}`}`;
+  }${feet === 'own' ? '' : '+half'}${caption === null ? '' : `|${caption}`}`;
   const placeFits: PlaceFit[] = [
     ...(overhang ? (['extended'] as const) : []),
     ...(placed ? (['slanted'] as const) : []),
     ...(turned ? (['turned'] as const) : []),
+    ...(feet === 'own' ? [] : (['halfFeet'] as const)),
   ];
   return { params, caption, placeFits, key };
 }
 
+/** The feet that hold a bin of this design where it stands. */
+export function placedFeet(
+  bin: Bin,
+  params: BinParams,
+  layout: PlacementLayout,
+  overhang: OverhangConfig | null
+): PlacedFeet {
+  const feet = designFeetFacts(params);
+  return feet ? choosePlacedFeet(bin, layout, { ...params, feet }, overhang).feet : 'own';
+}
+
+/** A design on the feet of a placed bin. Its overhang is the placement's by then. */
+export function withPlacedFeet(params: BinParams, feet: PlacedFeet): BinParams {
+  if (feet === 'own') return params;
+  const base = { ...params.base, halfSockets: true };
+  const { overhang } = params;
+  return feet === 'halfAndOverhang' && overhang
+    ? { ...params, base, overhang: { ...overhang, feet: true } }
+    : { ...params, base };
+}
+
 /**
  * The same for two bins that {@link placedBinExport} places alike whatever design they
- * link to, captions apart. For a caller that has not loaded the design yet.
+ * link to, captions and feet apart. For a caller that has not loaded the design yet.
  */
 export function placementKey(bin: Bin, layout: PlacementLayout): string {
   const overhang = resolveBinOverhang(bin, layout);

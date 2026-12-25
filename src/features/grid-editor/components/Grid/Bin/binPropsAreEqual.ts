@@ -69,7 +69,8 @@ export function binPropsAreEqual(prevProps: BinProps, nextProps: BinProps): bool
       prevOh.front !== nextOh.front ||
       prevOh.back !== nextOh.back ||
       (prevOh.enabled ?? true) !== (nextOh.enabled ?? true) ||
-      (prevOh.feet ?? false) !== (nextOh.feet ?? false)
+      (prevOh.feet ?? false) !== (nextOh.feet ?? false) ||
+      (prevOh.sizedInMm ?? false) !== (nextOh.sizedInMm ?? false)
     ) {
       return false;
     }

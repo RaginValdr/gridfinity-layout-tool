@@ -150,6 +150,20 @@ describe('BinOverhangExtensions', () => {
     expect(Number(center?.[2])).toBeCloseTo(centerZ, 5);
   });
 
+  it('draws no strip where the mesh has the overhang built in', () => {
+    const bin = edgeBin({ extendToMargin: true, linkedDesignId: designId('d1') });
+    const entry = { sig: 'd1:t1', geometry: new THREE.BufferGeometry(), width: 1, depth: 1 };
+    const { container } = render(
+      <BinOverhangExtensions
+        bins={[renderData(bin)]}
+        drawerWidth={5}
+        drawerDepth={4}
+        designGeometries={new Map([[bin.id, { ...entry, overhangBuiltIn: true }]])}
+      />
+    );
+    expect(container.querySelectorAll('mesh')).toHaveLength(0);
+  });
+
   it('draws a wall that leans past a drawer edge with no padding', () => {
     setup();
     const { container } = render(

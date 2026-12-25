@@ -149,6 +149,7 @@ const binFields = {
       } satisfies Record<keyof WallTaperConfig, z.ZodType>)
       .optional(),
     customShape: z.boolean().optional(),
+    sizedInMm: z.boolean().optional(),
   } satisfies Record<keyof OverhangConfig, z.ZodType>),
   locked: z.boolean(),
   pairId: z.string().min(1),

@@ -279,6 +279,7 @@ describe('buildLayoutManifest', () => {
       );
     expect(textOf(['turned'])).toContain('grid (3, 0) \u2014 turned a quarter');
     expect(textOf(['slanted'])).toContain('grid (3, 0) \u2014 slanted for its row');
+    expect(textOf(['halfFeet'])).toContain('grid (3, 0) \u2014 on half feet');
     expect(textOf(['extended', 'turned'])).toContain(
       'grid (3, 0) \u2014 extended to fit, turned a quarter'
     );

@@ -405,7 +405,7 @@ describe('Bin', () => {
         width: bin.width,
         depth: bin.depth,
         height: 3,
-        feet: { halfSockets: false, latticeX: 'grid', latticeY: 'grid' },
+        feet: { halfSockets: false, latticeX: 'grid', latticeY: 'grid', fixed: true },
         updatedAt: '2026-01-01T00:00:00.000Z',
       });
       const { layout } = useLayoutStore.getState();
