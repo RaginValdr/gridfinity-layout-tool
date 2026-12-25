@@ -2,6 +2,7 @@ import type { DesignFeetFacts } from '@/core/types';
 import { hasDetachableFeet, isSocketlessBase } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
 import { bodyOverhang } from './bodyShape';
+import { isPartialMask } from './cellMask';
 import { hasOverhang, overhangBaseSides } from './overhang';
 import { binFootFacts } from './splitFootCells';
 
@@ -15,5 +16,12 @@ export function designFeetFacts(params: BinParams): DesignFeetFacts | undefined 
   const overhang = bodyOverhang(params);
   const under = overhangBaseSides(overhang);
   const reaches = overhang.feet && hasOverhang({ ...overhang, ...under });
-  return { halfSockets, latticeX, latticeY, ...(reaches ? { overhangMm: under } : {}) };
+  const fixed = hasDetachableFeet(base) || isPartialMask(params.cellMask);
+  return {
+    halfSockets,
+    latticeX,
+    latticeY,
+    ...(reaches ? { overhangMm: under } : {}),
+    ...(fixed ? { fixed } : {}),
+  };
 }

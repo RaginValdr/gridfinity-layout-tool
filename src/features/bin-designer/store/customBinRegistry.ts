@@ -636,12 +636,18 @@ const isLattice = (v: unknown): v is 'grid' | 'half' => v === 'grid' || v === 'h
 
 function parseFeetFacts(raw: unknown): DesignFeetFacts | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
-  const { halfSockets, latticeX, latticeY, overhangMm } = raw as Record<string, unknown>;
+  const { halfSockets, latticeX, latticeY, overhangMm, fixed } = raw as Record<string, unknown>;
   if (typeof halfSockets !== 'boolean' || !isLattice(latticeX) || !isLattice(latticeY)) {
     return undefined;
   }
   const sides = parseSides(overhangMm);
-  return { halfSockets, latticeX, latticeY, ...(sides ? { overhangMm: sides } : {}) };
+  return {
+    halfSockets,
+    latticeX,
+    latticeY,
+    ...(sides ? { overhangMm: sides } : {}),
+    ...(fixed === true ? { fixed } : {}),
+  };
 }
 
 /** All four facts or none: a partial set could not place the cuts. */
