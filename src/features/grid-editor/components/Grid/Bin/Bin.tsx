@@ -15,7 +15,7 @@ import { getFootHoldIssues } from '@/shared/utils/footHold';
 import { placedSlant } from '@/shared/utils/placedSlant';
 import { useLinkedRiseKey } from '@/shared/hooks/useLinkedRiseKey';
 import { getCategoryPatternIndex, getCategoryPatternStyle } from './categoryPatterns';
-import { ResizeHandles } from '../ResizeHandles';
+import { BinResizeHandles } from './BinResizeHandles';
 import { calculateBinLayout } from './calculateBinLayout';
 import { calculateBinText } from './calculateBinText';
 import { BinBadge } from './BinBadge';
@@ -540,9 +540,11 @@ function BinComponent({
         !isMultiSelect &&
         (!interaction ||
           (interaction.type === 'resize' && interaction.binIds.includes(bin.id))) && (
-          <ResizeHandles
-            binWidth={bin.width}
-            binDepth={bin.depth}
+          <BinResizeHandles
+            bin={bin}
+            cellSize={cellSize}
+            cellSizeY={cellSizeY}
+            gap={gap}
             variant="primary"
             onResizePointerDown={handleResizePointerDown}
           />
@@ -558,9 +560,11 @@ function BinComponent({
         !isTouchDevice &&
         !interaction &&
         selectedBinIds.length === 0 && (
-          <ResizeHandles
-            binWidth={bin.width}
-            binDepth={bin.depth}
+          <BinResizeHandles
+            bin={bin}
+            cellSize={cellSize}
+            cellSizeY={cellSizeY}
+            gap={gap}
             variant="ghost"
             onResizePointerDown={handleResizePointerDown}
           />
