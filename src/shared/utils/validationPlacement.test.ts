@@ -976,6 +976,16 @@ describe('canPlaceBin with walls past the footprint', () => {
     expect(canPlaceBin(at(1, 0), LAYER_1, layout)).toMatchObject({ reason: 'collision' });
   });
 
+  it('compares cells alone in a layout without overhang, as before', () => {
+    const layout = layoutOf(wide({ x: gridUnits(1.5), y: gridUnits(1), overhang: undefined }));
+    for (let x = 0; x <= 4; x += 0.5) {
+      for (let y = 0; y <= 3; y += 0.5) {
+        const overlaps = Math.abs(x - 1.5) < 1 && Math.abs(y - 1) < 1;
+        expect(canPlaceBin(at(x, y), LAYER_1, layout).valid, `${x}, ${y}`).toBe(!overlaps);
+      }
+    }
+  });
+
   it('ignores walls on another layer and in the stash', () => {
     const layout: Layout = {
       ...makeTwoLayerLayout(),
