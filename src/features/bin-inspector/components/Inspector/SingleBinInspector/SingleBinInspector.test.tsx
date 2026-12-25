@@ -1,12 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { SingleBinInspector } from '@/features/bin-inspector';
 import type { UseBinInspectorReturn } from '@/features/bin-inspector';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useHalfGridModeStore, useLabsStore } from '@/core/store';
 import { STAGING_ID } from '@/core/constants';
-import { binId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
-import type { Category, Layer } from '@/core/types';
+import { binId, categoryId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
+import type { Bin, Category, Layer } from '@/core/types';
+import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
 
 // Mock the DeferredNumberInput component to simplify testing
 vi.mock('@/shared/components/DeferredNumberInput', () => ({
@@ -197,6 +198,38 @@ describe('SingleBinInspector', () => {
         expect(screen.queryByText('Experimental')).toBeNull();
         unmount();
       }
+    });
+  });
+
+  describe('foot hold', () => {
+    afterEach(() => registerLinkedSlantResolver(null));
+
+    function renderAt(place: Partial<Bin>): void {
+      const bin = { ...mockBin, linkedDesignId: designId('d1'), ...place };
+      registerLinkedSlantResolver(() => ({
+        width: bin.width,
+        depth: bin.depth,
+        feet: { halfSockets: false, latticeX: 'grid', latticeY: 'grid' },
+      }));
+      const layout = { ...mockLayout, bins: [bin] };
+      render(
+        <SingleBinInspector inspector={createMockInspector({ bin, layout })} variant="desktop" />
+      );
+    }
+
+    it('says that a bin does not drop in', () => {
+      renderAt({ x: gridUnits(0.5) });
+      expect(screen.getByText(/won't drop into the baseplate/)).toBeInTheDocument();
+    });
+
+    it('says that a bin can slide', () => {
+      renderAt({ width: gridUnits(0.5) });
+      expect(screen.getByText(/this bin can slide/)).toBeInTheDocument();
+    });
+
+    it('says nothing about a held bin', () => {
+      renderAt({});
+      expect(screen.queryByText(/baseplate|can slide/)).not.toBeInTheDocument();
     });
   });
 

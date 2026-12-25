@@ -1,5 +1,6 @@
 import type {
   BinCellMask,
+  DesignFeetFacts,
   DesignId,
   DesignSlantFacts,
   FractionalEdge,
@@ -14,6 +15,8 @@ export interface LinkedSlantFacts extends DesignSlantFacts {
   readonly height?: number;
   /** The base has no socket, so the lean starts at the bed. */
   readonly flatBase?: boolean;
+  /** Absent for a base with no feet, and on an entry saved before the field. */
+  readonly feet?: DesignFeetFacts;
   readonly fractionalEdgeX?: FractionalEdge;
   readonly fractionalEdgeY?: FractionalEdge;
   /** The design's custom shape, absent for a rectangle. */

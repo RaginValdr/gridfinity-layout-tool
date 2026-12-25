@@ -8,7 +8,13 @@
  */
 
 import { bodyOverhang } from '@/shared/utils/bodyShape';
-import type { DesignId, DesignSlantFacts, DesignSplitGridFacts } from '@/core/types';
+import type {
+  DesignFeetFacts,
+  DesignId,
+  DesignSlantFacts,
+  DesignSplitGridFacts,
+  WallTaperSides,
+} from '@/core/types';
 import { binFootFacts, type SplitFootCellsParams } from '@/shared/utils/splitFootCells';
 import { isSplitMode, type SplitMode } from '@/shared/utils/splitPositions';
 import { CONSTRAINTS } from '@/core/constants';
@@ -29,12 +35,12 @@ import {
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { migrateSlant, slantBlocker } from '@/shared/utils/slantPlan';
 import type { SeatedLidFacts } from '@/shared/utils/linkedRise';
-import { hasOverhang } from '@/shared/utils/overhang';
+import { hasOverhang, overhangBaseSides } from '@/shared/utils/overhang';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { wellFormedCellMask } from '@/shared/utils/binShape';
 import type { CellMask } from '@/shared/utils/cellMask';
 import type { BinParams, SavedDesign } from '../types';
-import { isSocketlessBase, resolveTrayBottomConfig } from '../types/base';
+import { hasDetachableFeet, isSocketlessBase, resolveTrayBottomConfig } from '../types/base';
 import { isHingeLid, resolveLidPlateThickness } from '../types/lid';
 import { migrateParams } from '../constants/paramMigration';
 import { designFootprint } from '../utils/designKind';
@@ -191,6 +197,12 @@ export interface CustomBinRef {
    * entry saved before the field: such a bin cuts equal pieces.
    */
   readonly splitGrid?: DesignSplitGridFacts;
+  /**
+   * The feet of a parametric design, so the layout can tell where the baseplate
+   * does not hold it. Absent for a base with no feet, and on an entry saved
+   * before the field, which the layout then does not judge.
+   */
+  readonly feet?: DesignFeetFacts;
   /** The design's own split mode. Absent = it follows the app default. */
   readonly splitMode?: SplitMode;
   /** ISO timestamp of last update */
@@ -345,6 +357,21 @@ export function registryOverhangFields(
   return { overhangMm: { left: o.left, right: o.right, front: o.front, back: o.back } };
 }
 
+/** The feet under the design, one for each pocket or part of a pocket. */
+export function registryFeetFields(params: BinParams): Pick<CustomBinRef, 'feet'> {
+  const { base } = params;
+  if (isSocketlessBase(base.style)) return { feet: undefined };
+  // Detachable feet follow the lattice whatever the half-socket switch stores.
+  const halfSockets = base.halfSockets && !hasDetachableFeet(base);
+  const { latticeX, latticeY } = binFootFacts({ ...params, base: { ...base, halfSockets } });
+  const overhang = bodyOverhang(params);
+  const under = overhangBaseSides(overhang);
+  const reaches = overhang.feet && hasOverhang({ ...overhang, ...under });
+  return {
+    feet: { halfSockets, latticeX, latticeY, ...(reaches ? { overhangMm: under } : {}) },
+  };
+}
+
 /** How the design splits to fit a print bed. */
 export function registrySplitFields(
   params: SplitFootCellsParams & Pick<BinParams, 'splitToFitBed'>
@@ -432,6 +459,7 @@ export function registryParamsEntry(design: RegistrySource): CustomBinRef | null
     ...registryEdgeFields(params),
     ...registryHeightFields(params),
     ...registryOverhangFields(params),
+    ...registryFeetFields(params),
     ...registrySplitFields(params),
     ...registrySlantFields(params),
     ...registryKnifeRestFields(params),
@@ -493,6 +521,7 @@ function parseEntry(raw: unknown): CustomBinRef | null {
     slant,
     splitToFitBed,
     splitGrid,
+    feet,
     splitMode,
     cellMask,
   } = raw as Record<string, unknown>;
@@ -562,20 +591,12 @@ function parseEntry(raw: unknown): CustomBinRef | null {
       return isPartialMask(mask) ? { cellMask: mask } : {};
     })(),
     ...(() => {
-      if (typeof overhangMm !== 'object' || overhangMm === null) return {};
-      const o = overhangMm as Record<string, unknown>;
-      const side = (v: unknown): number =>
-        typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0;
-      const sides = {
-        left: side(o.left),
-        right: side(o.right),
-        front: side(o.front),
-        back: side(o.back),
-      };
-      // An all-zero record is the same as no record; dropping it keeps the
-      // "absent = nothing to charge" read at every consumer.
-      if (sides.left + sides.right + sides.front + sides.back <= 0) return {};
-      return { overhangMm: sides };
+      const sides = parseSides(overhangMm);
+      return sides ? { overhangMm: sides } : {};
+    })(),
+    ...(() => {
+      const facts = parseFeetFacts(feet);
+      return facts ? { feet: facts } : {};
     })(),
     ...(() => {
       if (typeof knifeRest !== 'object' || knifeRest === null) return {};
@@ -602,15 +623,44 @@ function parseEntry(raw: unknown): CustomBinRef | null {
   };
 }
 
+/**
+ * An all-zero record is the same as no record; dropping it keeps the
+ * "absent = nothing to charge" read at every consumer.
+ */
+function parseSides(raw: unknown): WallTaperSides | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const o = raw as Record<string, unknown>;
+  const side = (v: unknown): number =>
+    typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0;
+  const sides = {
+    left: side(o.left),
+    right: side(o.right),
+    front: side(o.front),
+    back: side(o.back),
+  };
+  return sides.left + sides.right + sides.front + sides.back > 0 ? sides : undefined;
+}
+
+const isLattice = (v: unknown): v is 'grid' | 'half' => v === 'grid' || v === 'half';
+
+function parseFeetFacts(raw: unknown): DesignFeetFacts | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const { halfSockets, latticeX, latticeY, overhangMm } = raw as Record<string, unknown>;
+  if (typeof halfSockets !== 'boolean' || !isLattice(latticeX) || !isLattice(latticeY)) {
+    return undefined;
+  }
+  const sides = parseSides(overhangMm);
+  return { halfSockets, latticeX, latticeY, ...(sides ? { overhangMm: sides } : {}) };
+}
+
 /** All four facts or none: a partial set could not place the cuts. */
 function parseSplitGridFacts(raw: unknown): DesignSplitGridFacts | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const { halfSockets, latticeX, latticeY, solid } = raw as Record<string, unknown>;
-  const lattice = (v: unknown): v is 'grid' | 'half' => v === 'grid' || v === 'half';
   if (
     typeof halfSockets !== 'boolean' ||
-    !lattice(latticeX) ||
-    !lattice(latticeY) ||
+    !isLattice(latticeX) ||
+    !isLattice(latticeY) ||
     typeof solid !== 'boolean'
   ) {
     return undefined;

@@ -18,6 +18,7 @@ sources:
   - src/features/layers/components/SlantedRowControls/SlantedRowControls.tsx
   - src/features/grid-editor/components/Grid/Bin/BinSlantBadge.tsx
   - src/shared/utils/placedSlant.ts
+  - src/shared/utils/footHold.ts
   - src/shared/utils/slantRow.ts
   - src/shared/utils/slantRowFill.ts
   - src/shared/utils/validationPlacement.ts
@@ -318,6 +319,17 @@ Read the line under the toggle:
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
 | <Ui k="inspector.slant.heldBy.design" />   | The saved design has a feature that can't slant. [Make a slanted bin](../designer/special-bins#make-a-slanted-bin) names some of them. |
 | <Ui k="inspector.slant.heldBy.overhang" /> | Click <Ui k="common.reset" /> under <Ui k="inspector.expandedFootprint" />, or turn off <Ui k="inspector.extendToMargin" />.           |
+
+### A bin on the baseplate shows a warning
+
+A warning sign in the top right corner means that the baseplate doesn't hold the bin. You can still keep the bin there. Select it, and read the line under the height in the inspector:
+
+| The inspector says                      | What to do                                                                                                                                             |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| <Ui k="inspector.footHold.straddles" /> | Move the bin onto the grid lines, or [change its feet](../designer/base#set-the-foot-lattice) to fit this place.                                       |
+| <Ui k="inspector.footHold.slides" />    | Make the bin larger, or give it an [overhang with feet](../designer/size-and-shape#fit-a-drawer-with-overhang-and-taper) that reaches the next pocket. |
+
+Only a bin with a saved design shows it. A bin without one gets feet that fit its place when you design it.
 
 ### A slanted bin shows a warning
 

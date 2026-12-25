@@ -6,6 +6,8 @@ import { ArrowLeftRightIcon, LockIcon, LockOpenIcon, RulerIcon } from '@/design-
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { getBinLocationContext, isBinLocked } from '@/shared/utils/binLocation';
 import { getUnevenlySupported } from '@/shared/utils/restingStack';
+import { getFootHoldIssues } from '@/shared/utils/footHold';
+import { useLinkedRiseKey } from '@/shared/hooks/useLinkedRiseKey';
 import { useRestingStack } from '@/shared/hooks/useRestingStack';
 import {
   formatHeightUnits,
@@ -79,6 +81,7 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
   const halfGridMode = useHalfGridModeStore((state) => state.halfGridMode);
   const ceiling = useDrawerCeiling();
   const restingStack = useRestingStack(layout.bins, layout.layers);
+  const riseKey = useLinkedRiseKey();
   const placesEnabled = useFeatureFlag('places');
   const t = useTranslation();
   const { symbol: measureSymbol, format: formatMeasure } = useMeasureUnit();
@@ -91,6 +94,8 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
 
   const restingZ = restingStack.bins.get(bin.id)?.zStart ?? 0;
   const unevenlySupported = getUnevenlySupported(layout.bins, restingStack).has(bin.id);
+
+  const footHoldIssue = getFootHoldIssues(layout, riseKey).get(bin.id);
 
   const isMobile = variant === 'mobile';
   const locationContext = getBinLocationContext(bin);
@@ -337,6 +342,9 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
             )}
             {unevenlySupported && (
               <div className="text-warning">{t('inspector.unevenSupport')}</div>
+            )}
+            {footHoldIssue && (
+              <div className="text-warning">{t(`inspector.footHold.${footHoldIssue}`)}</div>
             )}
             {ceilingOverflowMm !== null && (
               <div className="text-warning">

@@ -128,6 +128,17 @@ describe('LinkedRiseRegistration', () => {
     expect(linkedDesignFacts(designId('plain'))?.overhangMm).toBeUndefined();
   });
 
+  it('gives the layout the feet of a parametric design', async () => {
+    await import('@/shell/registrations/LinkedRiseRegistration');
+    const feet = { halfSockets: false, latticeX: 'grid', latticeY: 'half' } as const;
+    registry.length = 0;
+    registry.push({ ...designRef('bin'), feet }, designRef('flat'));
+    subscribers.forEach((cb) => cb());
+
+    expect(linkedDesignFacts(designId('bin'))?.feet).toEqual(feet);
+    expect(linkedDesignFacts(designId('flat'))?.feet).toBeUndefined();
+  });
+
   it('wires the designs that turn splitting off into the layout, and follows changes', async () => {
     await import('@/shell/registrations/LinkedRiseRegistration');
     registry.length = 0;
