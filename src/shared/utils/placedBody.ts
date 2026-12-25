@@ -17,6 +17,14 @@ export interface BodyRect {
   readonly y1: number;
 }
 
+/** The space a bin takes, in mm from the front-left corner of the grid. */
+export interface MmBox {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly depth: number;
+}
+
 const EPS = 1e-6;
 
 /** A footprint whose outermost walls stand out by `sides` mm. A custom shape keeps its inner walls on the grid. */
@@ -60,6 +68,42 @@ export function placedSides(bin: Bin, layout: OverhangLayout, linkedKind?: ItemK
 
 export function placedBodyRects(bin: Bin, layout: Layout): BodyRect[] {
   return grownRects(bin, placedSides(bin, layout), layout.gridUnitMm, effectiveGridUnitMmY(layout));
+}
+
+export function binMmBox(bin: Bin, layout: Layout): MmBox {
+  const rects = placedBodyRects(bin, layout);
+  const x = Math.min(...rects.map((r) => r.x0));
+  const y = Math.min(...rects.map((r) => r.y0));
+  return {
+    x,
+    y,
+    width: Math.max(...rects.map((r) => r.x1)) - x,
+    depth: Math.max(...rects.map((r) => r.y1)) - y,
+  };
+}
+
+/** The room that a box has: the grid and the baseplate padding round it. */
+export function mmBounds(layout: Layout): MmBox {
+  const { drawer, gridUnitMm, baseplateParams: plate } = layout;
+  const left = Math.max(0, plate?.paddingLeft ?? 0);
+  const front = Math.max(0, plate?.paddingFront ?? 0);
+  return {
+    x: 0 - left,
+    y: 0 - front,
+    width: left + drawer.width * gridUnitMm + Math.max(0, plate?.paddingRight ?? 0),
+    depth:
+      front + drawer.depth * effectiveGridUnitMmY(layout) + Math.max(0, plate?.paddingBack ?? 0),
+  };
+}
+
+export function insideMmBounds(box: MmBox, layout: Layout): boolean {
+  const room = mmBounds(layout);
+  return (
+    box.x >= room.x - EPS &&
+    box.y >= room.y - EPS &&
+    box.x + box.width <= room.x + room.width + EPS &&
+    box.y + box.depth <= room.y + room.depth + EPS
+  );
 }
 
 export function bodiesOverlap(a: BodyRect, b: BodyRect): boolean {
