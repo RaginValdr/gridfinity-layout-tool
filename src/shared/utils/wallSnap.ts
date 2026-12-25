@@ -9,8 +9,10 @@
 
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { Bin, BinId, LayerId, Layout, Rect, WallSnap } from '@/core/types';
-import { resolveMmPlacement } from './mmPlacement';
+import { linkedDesignFacts } from './linkedDesignFacts';
+import { resolveMmPlacement, takesMmPlacement } from './mmPlacement';
 import { closestSize } from './mmResize';
+import { lastingOverhang } from './movedOverhang';
 import { binMmBox, placedSides } from './placedBody';
 import type { MmBox } from './placedBody';
 
@@ -52,6 +54,12 @@ function neighborsOf(binId: BinId, layerId: LayerId, layout: Layout): Neighbor[]
       box: binMmBox(bin, layout),
       past: placedSides(bin, layout),
     }));
+}
+
+function sizeable(bin: Bin, layout: Layout): boolean {
+  const linkedId = bin.linkedDesignId;
+  const kind = linkedId === undefined ? undefined : linkedDesignFacts(linkedId)?.kind;
+  return takesMmPlacement(bin, layout, kind);
 }
 
 function settled(bin: Bin, layout: Layout, box: MmBox): WallSnap | null {
@@ -139,4 +147,70 @@ export function snapDrawToWalls(
     boxOf,
   });
   return size && settled(bin, withBin, boxOf(size));
+}
+
+/**
+ * Where a bin lands along one axis. One of whole or half units that stands off
+ * the grid, as beside a wall, goes back onto the grid in steps of `step`.
+ */
+function landing(at: number, size: number, by: number, unitMm: number, step: number): number {
+  const offHalves = (mm: number): boolean => {
+    const halves = (mm * 2) / unitMm;
+    return Math.abs(halves - Math.round(halves)) > EPS;
+  };
+  const next = at + by * unitMm;
+  if (!offHalves(at) || offHalves(size)) return next;
+  return Math.round(next / (unitMm * step)) * unitMm * step;
+}
+
+/**
+ * A bin that moves by `delta` grid units and lands where the wall of a neighbor
+ * reaches in, against that wall. It keeps its size, and shifts by less than one
+ * grid unit along one axis. A bin that such a wall had put off the grid goes
+ * back onto it. Null where the bin just moves by whole steps.
+ */
+export function snapMoveToWall(
+  bin: Bin,
+  layout: Layout,
+  delta: { readonly x: number; readonly y: number },
+  step: number
+): WallSnap | null {
+  if (!sizeable(bin, layout)) return null;
+  const unitX = layout.gridUnitMm;
+  const unitY = effectiveGridUnitMmY(layout);
+  // Any other overhang is gone after a move.
+  const from = binMmBox({ ...bin, overhang: lastingOverhang(bin) }, layout);
+  const to: MmBox = {
+    ...from,
+    x: landing(from.x, from.width, delta.x, unitX, step),
+    y: landing(from.y, from.depth, delta.y, unitY, step),
+  };
+  const inTheWay = neighborsOf(bin.id, bin.layerId, layout).filter((n) => overlap(n.box, to));
+  if (inTheWay.length === 0) {
+    const plain =
+      Math.abs(to.x - from.x - delta.x * unitX) < EPS &&
+      Math.abs(to.y - from.y - delta.y * unitY) < EPS;
+    return plain ? null : settled(bin, layout, to);
+  }
+
+  const shifts = inTheWay
+    .flatMap(({ box: walls, past }) => [
+      { reach: past.right, x: right(walls), y: to.y },
+      { reach: past.left, x: walls.x - to.width, y: to.y },
+      { reach: past.back, x: to.x, y: back(walls) },
+      { reach: past.front, x: to.x, y: walls.y - to.depth },
+    ])
+    .map(({ reach, x, y }) => ({
+      reach,
+      box: { ...to, x, y },
+      units: Math.abs(x - to.x) / unitX + Math.abs(y - to.y) / unitY,
+    }))
+    .filter(({ reach, units }) => reach > EPS && units < 1 - EPS)
+    .sort((a, b) => a.units - b.units);
+
+  for (const { box } of shifts) {
+    const snap = settled(bin, layout, box);
+    if (snap) return snap;
+  }
+  return null;
 }

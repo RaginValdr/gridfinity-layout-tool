@@ -6,7 +6,7 @@ import { holdingFeet } from './footHold';
 import { registerLinkedSlantResolver } from './linkedDesignFacts';
 import { resolveMmPlacement } from './mmPlacement';
 import { binMmBox } from './placedBody';
-import { snapDrawToWalls } from './wallSnap';
+import { snapDrawToWalls, snapMoveToWall } from './wallSnap';
 
 const LAYER = layerId('layer1');
 
@@ -109,5 +109,61 @@ describe('snapDrawToWalls', () => {
     expect(draw(rect(2, 0, 2), rect(2, 0), [wide])).toBeNull();
     // From inside the cells of the extended bin itself.
     expect(draw(rect(0, 0, 2), rect(0, 0), [wide])).toBeNull();
+  });
+});
+
+describe('snapMoveToWall', () => {
+  const move = (bin: Bin, bins: Bin[], x: number, y = 0, step = 1) => {
+    const layout = layoutOf([...bins, bin]);
+    return checked(bin, layout, snapMoveToWall(bin, layout, { x, y }, step));
+  };
+
+  it('puts a bin of 42 mm against the wall at 52.5 mm', () => {
+    expect(move(binAt('b', rect(4, 0)), [wide], -3)).toEqual({
+      x: 52.5,
+      y: 0,
+      width: 42,
+      depth: 42,
+    });
+  });
+
+  it('puts it behind a wall as well', () => {
+    expect(move(binAt('b', rect(0, 4)), [deep], 0, -3)).toEqual({
+      x: 0,
+      y: 52.5,
+      width: 42,
+      depth: 42,
+    });
+  });
+
+  it('puts it back onto the grid on the way out', () => {
+    const beside = mmBin('b', 52.5, 0, 42, 42);
+    expect(move(beside, [wide], 2)).toEqual({ x: 126, y: 0, width: 42, depth: 42 });
+    expect(move(beside, [wide], 0, 2)).toEqual({ x: 42, y: 84, width: 42, depth: 42 });
+  });
+
+  it('leaves everything else to the grid', () => {
+    const plain = binAt('plain', rect(0, 0));
+    expect(move(binAt('b', rect(4, 0)), [plain], -3)).toBeNull();
+    expect(move(binAt('b', rect(4, 0)), [plain], -4)).toBeNull();
+    expect(move(binAt('b', rect(4, 0)), [wide], -2)).toBeNull();
+    // Half a unit off, without an overhang, is on the grid.
+    expect(move(binAt('b', rect(3.5, 0)), [], -1)).toBeNull();
+    // A size in mm keeps its distance to the grid lines.
+    expect(move(mmBin('b', 84, 84, 52.5, 42), [], 1)).toBeNull();
+  });
+
+  it('moves an expanded bin at the size of its cells', () => {
+    const expanded = binAt('b', rect(4, 0), {
+      overhang: { enabled: true, left: 21, right: 21, front: 0, back: 0, feet: false },
+    });
+    expect(move(expanded, [wide], -3)).toEqual({ x: 52.5, y: 0, width: 42, depth: 42 });
+  });
+
+  it('leaves out custom shapes and pairs', () => {
+    const cells: (0 | 1)[] = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0];
+    const shaped = binAt('b', rect(4, 0, 2, 2), { cellMask: { cols: 4, rows: 4, cells } });
+    expect(move(shaped, [wide], -3)).toBeNull();
+    expect(move(binAt('b', rect(4, 0), { pairId: 'pair' }), [wide], -3)).toBeNull();
   });
 });
