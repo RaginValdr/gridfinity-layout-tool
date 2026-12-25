@@ -20,6 +20,7 @@ import type { UseBinInspectorReturn } from '@/features/bin-inspector/hooks/useBi
 import { SplitWarning } from '../SplitWarning';
 import { BinLabelField } from '../BinLabelField';
 import { CustomPropertiesEditor } from '../CustomPropertiesEditor';
+import { MmPlacement } from '../MmPlacement';
 import { BinItemsEditor } from '../BinItemsEditor';
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { ExtendToMarginToggle } from '../ExtendToMarginToggle';
@@ -247,6 +248,14 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
             {t('inspector.sizeLockedHint')}
           </p>
         )}
+
+        <MmPlacement
+          key={`mm:${bin.id}`}
+          bin={bin}
+          layout={layout}
+          disabled={locked}
+          variant={variant}
+        />
 
         {/* Height and Clearance - compact inline controls */}
         <div className="space-y-1.5">
