@@ -516,6 +516,9 @@ const en: Record<string, string> = {
   'sidebar.printBedTooltip':
     'Bins wider than {maxWidth} or deeper than {maxDepth} are split for printing, unless they fit the bed diagonally',
   'sidebar.halfBinMode': 'Half-grid mode',
+  'sidebar.resizeInMm': 'Resize in mm',
+  'sidebar.resizeInMm.hint':
+    'The handles of a bin change its size in steps of 0.5 mm. Its design stays as it is.',
   'sidebar.bottom': 'Bottom',
   'sidebar.collapseLeftPanel': 'Collapse left panel',
   'sidebar.expandLeftPanel': 'Expand left panel',

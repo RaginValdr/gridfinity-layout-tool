@@ -6156,6 +6156,8 @@
   "loading.labels": "Carregando etiquetas",
   "labels.page.intro": "Digite ou cole uma lista, escolha sua rotuladora e baixe uma imagem para cada etiqueta.",
   "sidebar.learn.labelMaker": "Rotuladora",
+  "sidebar.resizeInMm": "Redimensionar em mm",
+  "sidebar.resizeInMm.hint": "As alças de um bin mudam o tamanho dele em passos de 0,5 mm. O design dele continua como está.",
   "binDesigner.cutouts.library.tab": "Biblioteca",
   "binDesigner.cutouts.library.save": "Salvar na biblioteca",
   "binDesigner.cutouts.library.saveNeedsSelection": "Selecione formas para salvá-las",

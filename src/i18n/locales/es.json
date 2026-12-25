@@ -6156,6 +6156,8 @@
   "loading.labels": "Cargando etiquetas",
   "labels.page.intro": "Escribe o pega una lista, elige tu rotuladora y descarga una imagen por etiqueta.",
   "sidebar.learn.labelMaker": "Rotuladora",
+  "sidebar.resizeInMm": "Redimensionar en mm",
+  "sidebar.resizeInMm.hint": "Los tiradores de un bin cambian su tamaño en pasos de 0,5 mm. Su diseño se queda como está.",
   "binDesigner.cutouts.library.tab": "Biblioteca",
   "binDesigner.cutouts.library.save": "Guardar en la biblioteca",
   "binDesigner.cutouts.library.saveNeedsSelection": "Selecciona formas para guardarlas",

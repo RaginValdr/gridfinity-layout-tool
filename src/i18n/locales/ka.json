@@ -366,6 +366,8 @@
   "sidebar.printBed": "საბეჭდი მაგიდა",
   "sidebar.printBedTooltip": "{maxWidth}-ზე განიერი ან {maxDepth}-ზე ღრმა ყუთები დასაბეჭდად დაიყოფა, თუ დიაგონალურად არ ეტევა მაგიდაზე",
   "sidebar.halfBinMode": "ბადის ნახევარი ერთეულის რეჟიმი",
+  "sidebar.resizeInMm": "ზომის შეცვლა მმ-ში",
+  "sidebar.resizeInMm.hint": "ყუთის სახელურების გადათრევა მის ზომას 0.5 მმ ნაბიჯით ცვლის. მისი დიზაინი უცვლელი რჩება.",
   "sidebar.bottom": "ქვედა მხარე",
   "sidebar.collapseLeftPanel": "მარცხენა პანელის აკეცვა",
   "sidebar.expandLeftPanel": "მარცხენა პანელის გაშლა",

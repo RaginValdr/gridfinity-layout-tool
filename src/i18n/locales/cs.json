@@ -6336,6 +6336,8 @@
   "loading.labels": "Načítání štítků",
   "labels.page.intro": "Napište nebo vložte seznam, zvolte tiskárnu štítků a stáhněte jeden obrázek pro každý štítek.",
   "sidebar.learn.labelMaker": "Tiskárna štítků",
+  "sidebar.resizeInMm": "Měnit velikost v mm",
+  "sidebar.resizeInMm.hint": "Tažením úchytů binu měníš jeho velikost po krocích 0,5 mm. Jeho návrh zůstane, jak je.",
   "binDesigner.cutouts.library.tab": "Knihovna",
   "binDesigner.cutouts.library.save": "Uložit do knihovny",
   "binDesigner.cutouts.library.saveNeedsSelection": "Vyber tvary, které chceš uložit",

@@ -6512,6 +6512,8 @@
   "loading.labels": "Завантаження етикеток",
   "labels.page.intro": "Введіть або вставте список, виберіть принтер етикеток і завантажте одне зображення для кожної етикетки.",
   "sidebar.learn.labelMaker": "Принтер етикеток",
+  "sidebar.resizeInMm": "Змінювати розмір у мм",
+  "sidebar.resizeInMm.hint": "Маркери біна змінюють його розмір із кроком 0,5 мм. Його дизайн залишається без змін.",
   "binDesigner.cutouts.library.tab": "Бібліотека",
   "binDesigner.cutouts.library.save": "Зберегти в бібліотеку",
   "binDesigner.cutouts.library.saveNeedsSelection": "Виберіть фігури, щоб зберегти їх",
