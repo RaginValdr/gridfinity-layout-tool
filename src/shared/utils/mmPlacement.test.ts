@@ -7,7 +7,7 @@ import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { linkedPlacedFeet } from './footHold';
 import type { LinkedSlantFacts } from './linkedDesignFacts';
 import { registerLinkedSlantResolver } from './linkedDesignFacts';
-import { nearestMm, resolveMmPlacement } from './mmPlacement';
+import { nearestMm, resolveMmPlacement, takesMmPlacement } from './mmPlacement';
 import type { MmPlacement } from './mmPlacement';
 import { binMmBox, mmBounds } from './placedBody';
 import type { MmBox } from './placedBody';
@@ -222,5 +222,39 @@ describe('nearestMm', () => {
   it('skips values that another bin is in the way of', () => {
     const next = { ...bin, id: binId('next'), x: gridUnits(1) };
     expect(nearestMm(bin, layoutOf([bin, next]), box(0, 52.5), 'width')).toBe(42);
+  });
+});
+
+describe('takesMmPlacement', () => {
+  const cells: (0 | 1)[] = [1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1];
+  const lShape: Partial<Bin> = {
+    width: gridUnits(2),
+    depth: gridUnits(2),
+    cellMask: { cols: 4, rows: 4, cells },
+  };
+
+  it('allows a plain bin and a bin with a parametric design', () => {
+    expect(takesMmPlacement(bin, layoutOf(), undefined)).toBe(true);
+    expect(takesMmPlacement(linked, layoutOf(), 'bin')).toBe(true);
+  });
+
+  it.each([
+    ['in the stash', { layerId: STAGING_ID }],
+    ['in a pair', { pairId: 'p' }],
+    ['with a custom shape', lShape],
+  ])('leaves out a bin %s', (_name, rest: Partial<Bin>) => {
+    expect(takesMmPlacement({ ...bin, ...rest }, layoutOf(), undefined)).toBe(false);
+  });
+
+  it('leaves out an imported model, which cannot be rebuilt in another size', () => {
+    expect(takesMmPlacement(linked, layoutOf(), 'importedMesh')).toBe(false);
+  });
+
+  it('leaves out a bin that the layout extends into the drawer margin', () => {
+    const padded = layoutOf([bin], {
+      baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, paddingLeft: mm(5) },
+    });
+    const extended: Bin = { ...bin, extendToMargin: true };
+    expect(takesMmPlacement(extended, padded, undefined)).toBe(false);
   });
 });
