@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
-import { resetAllStores } from '@/test/testUtils';
+import { createTestBin, resetAllStores } from '@/test/testUtils';
 import { Overlay } from './Overlay';
 import { useInteractionStore, useLayoutStore, useHalfGridModeStore } from '@/core/store';
 import { createDefaultLayout, STAGING_ID } from '@/core/constants';
@@ -167,6 +167,31 @@ describe('Overlay', () => {
     });
     const { container } = render(<Overlay cellSize={32} gap={2} />);
     expect(container.querySelector('[style*="border"]')).toBeTruthy();
+  });
+
+  it('draws a resize in mm at its own size, between the cells', () => {
+    const defaultLayout = createDefaultLayout();
+    const bin = createTestBin({ id: binId('b'), x: gridUnits(2), y: gridUnits(2) });
+    useLayoutStore.setState({ layout: { ...defaultLayout, bins: [bin] } });
+    const cells = { x: bin.x, y: bin.y, width: gridUnits(1), depth: gridUnits(1) };
+    useInteractionStore.setState({
+      interaction: {
+        type: 'resize',
+        binIds: [bin.id],
+        handle: 'sw',
+        startRects: new Map([[bin.id, cells]]),
+        currentRects: new Map([[bin.id, cells]]),
+        valid: true,
+        mm: { grabbed: { x: 84, y: 84 }, box: { x: 73.5, y: 63, width: 52.5, depth: 63 } },
+      },
+    });
+
+    const { container } = render(<Overlay cellSize={40} gap={2} />);
+
+    const preview = container.querySelector<HTMLElement>('[data-interaction-preview="resize"]');
+    // 40 px and the 2 px gap show a tile of 42 mm, so 1 px is 1 mm.
+    expect(preview?.style).toMatchObject({ width: '50.5px', height: '61px', left: '75.5px' });
+    expect(preview).toHaveTextContent('52.5 × 63 mm');
   });
 
   it('renders staging drag preview', () => {
