@@ -6195,6 +6195,7 @@
   "designLinking.inspector.sizeMismatch": "Este bin mide {bin}, pero su diseño mide {design}. Se imprime con el tamaño del diseño.",
   "designLinking.inspector.matchDesignSize": "Cambiar a {design}",
   "designLinking.inspector.sizeMismatchNoRoom": "Aquí no hay espacio para ese tamaño.",
+  "designLinking.toast.wallsOverlap": "Las paredes de \"{name}\" se solapan con otro bin: {bins}",
   "settings.measureUnit": "Medir en",
   "settings.measureUnitHint": "La unidad de las medidas de cajón y placa base que escribes, y de las medidas de cajas y compartimentos en el diseñador de cajas. Los tamaños de cuadrícula siguen en unidades de rejilla.",
   "settings.measureUnit.mm": "Milímetros",

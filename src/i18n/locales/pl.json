@@ -6553,6 +6553,7 @@
   "designLinking.inspector.sizeMismatch": "Ten bin ma {bin}, a jego projekt ma {design}. Drukuje się w rozmiarze projektu.",
   "designLinking.inspector.matchDesignSize": "Zmień rozmiar na {design}",
   "designLinking.inspector.sizeMismatchNoRoom": "Tu nie ma miejsca na ten rozmiar.",
+  "designLinking.toast.wallsOverlap": "Ścianki „{name}” nachodzą na inny bin: {bins}",
   "settings.measureUnit": "Mierz w",
   "settings.measureUnitHint": "Jednostka wpisywanych wymiarów szuflady i płyty bazowej oraz wymiarów binów i przegród w kreatorze binów. Rozmiary siatki pozostają w jednostkach siatki.",
   "settings.measureUnit.mm": "Milimetry",

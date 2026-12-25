@@ -6376,6 +6376,7 @@
   "designLinking.inspector.sizeMismatch": "Tento bin má {bin}, ale jeho návrh má {design}. Vytiskne se ve velikosti návrhu.",
   "designLinking.inspector.matchDesignSize": "Změnit velikost na {design}",
   "designLinking.inspector.sizeMismatchNoRoom": "Pro tuto velikost tu není místo.",
+  "designLinking.toast.wallsOverlap": "Stěny „{name}“ zasahují do jiného binu: {bins}",
   "settings.measureUnit": "Jednotka měření",
   "settings.measureUnitHint": "Jednotka pro rozměry zásuvky a základní desky, které zadáváš, a pro rozměry binů a přihrádek v návrháři binů. Velikosti mřížky zůstávají v jednotkách mřížky.",
   "settings.measureUnit.mm": "Milimetry",

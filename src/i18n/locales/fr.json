@@ -6195,6 +6195,7 @@
   "designLinking.inspector.sizeMismatch": "Ce bac mesure {bin}, mais son design mesure {design}. Il s'imprime à la taille du design.",
   "designLinking.inspector.matchDesignSize": "Passer à {design}",
   "designLinking.inspector.sizeMismatchNoRoom": "Il n'y a pas la place ici pour cette taille.",
+  "designLinking.toast.wallsOverlap": "Les parois de « {name} » chevauchent un autre bin : {bins}",
   "settings.measureUnit": "Mesurer en",
   "settings.measureUnitHint": "L’unité des dimensions de tiroir et de plaque de base que vous saisissez, et des dimensions de bacs et de compartiments dans le concepteur de bacs. Les tailles de grille restent en unités de grille.",
   "settings.measureUnit.mm": "Millimètres",

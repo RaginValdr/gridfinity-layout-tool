@@ -6195,6 +6195,7 @@
   "designLinking.inspector.sizeMismatch": "Este bin tem {bin}, mas o design tem {design}. Ele é impresso no tamanho do design.",
   "designLinking.inspector.matchDesignSize": "Redimensionar para {design}",
   "designLinking.inspector.sizeMismatchNoRoom": "Não há espaço aqui para esse tamanho.",
+  "designLinking.toast.wallsOverlap": "As paredes de \"{name}\" se sobrepõem a outro bin: {bins}",
   "settings.measureUnit": "Medir em",
   "settings.measureUnitHint": "A unidade das medidas de gaveta e placa base que você digita, e das medidas de caixas e compartimentos no designer de caixas. Os tamanhos de grade continuam em unidades de grade.",
   "settings.measureUnit.mm": "Milímetros",

@@ -6195,6 +6195,7 @@
   "designLinking.inspector.sizeMismatch": "Denne beholderen er {bin}, men designet er {design}. Den skrives ut i designets størrelse.",
   "designLinking.inspector.matchDesignSize": "Endre til {design}",
   "designLinking.inspector.sizeMismatchNoRoom": "Det er ikke plass til den størrelsen her.",
+  "designLinking.toast.wallsOverlap": "Veggene til \"{name}\" overlapper en annen bin: {bins}",
   "settings.measureUnit": "Mål i",
   "settings.measureUnitHint": "Enheten for skuffe- og bunnplatemål som du skriver inn, og for mål på beholdere og rom i beholderdesigneren. Rutenettstørrelser forblir i rutenettenheter.",
   "settings.measureUnit.mm": "Millimeter",

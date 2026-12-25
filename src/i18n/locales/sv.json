@@ -6195,6 +6195,7 @@
   "designLinking.inspector.sizeMismatch": "Det här facket är {bin}, men designen är {design}. Det skrivs ut i designens storlek.",
   "designLinking.inspector.matchDesignSize": "Ändra till {design}",
   "designLinking.inspector.sizeMismatchNoRoom": "Det finns inte plats för den storleken här.",
+  "designLinking.toast.wallsOverlap": "Väggarna på \"{name}\" överlappar en annan bin: {bins}",
   "settings.measureUnit": "Mät i",
   "settings.measureUnitHint": "Enheten för låd- och bottenplattemått som du skriver in, och för mått på lådor och fack i låddesignern. Rutnätsstorlekar stannar i rutnätsenheter.",
   "settings.measureUnit.mm": "Millimeter",

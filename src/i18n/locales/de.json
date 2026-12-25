@@ -6195,6 +6195,7 @@
   "designLinking.inspector.sizeMismatch": "Dieser Bin ist {bin}, aber sein Design ist {design}. Gedruckt wird in der Größe des Designs.",
   "designLinking.inspector.matchDesignSize": "Auf {design} ändern",
   "designLinking.inspector.sizeMismatchNoRoom": "Hier ist kein Platz für diese Größe.",
+  "designLinking.toast.wallsOverlap": "Die Wände von „{name}“ überlappen mit einem anderen Bin: {bins}",
   "settings.measureUnit": "Maßeinheit",
   "settings.measureUnitHint": "Die Einheit für eingegebene Schubladen- und Grundplattenmaße und für Behälter- und Fachmaße im Behälter-Designer. Rastergrößen bleiben in Rastereinheiten.",
   "settings.measureUnit.mm": "Millimeter",

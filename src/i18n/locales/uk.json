@@ -6553,6 +6553,7 @@
   "designLinking.inspector.sizeMismatch": "Цей бін має розмір {bin}, а його дизайн має розмір {design}. Він друкується в розмірі дизайну.",
   "designLinking.inspector.matchDesignSize": "Змінити розмір на {design}",
   "designLinking.inspector.sizeMismatchNoRoom": "Тут немає місця для цього розміру.",
+  "designLinking.toast.wallsOverlap": "Стінки «{name}» перекривають інший бін: {bins}",
   "settings.measureUnit": "Одиниця вимірювання",
   "settings.measureUnitHint": "Одиниця для розмірів шухляди й базової плити, які ви вводите, і для розмірів контейнерів і відсіків у дизайнері контейнерів. Розміри сітки лишаються в одиницях сітки.",
   "settings.measureUnit.mm": "Міліметри",

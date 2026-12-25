@@ -6195,6 +6195,7 @@
   "designLinking.inspector.sizeMismatch": "Questo bin è {bin}, ma il suo design è {design}. Viene stampato con le dimensioni del design.",
   "designLinking.inspector.matchDesignSize": "Ridimensiona a {design}",
   "designLinking.inspector.sizeMismatchNoRoom": "Qui non c'è spazio per queste dimensioni.",
+  "designLinking.toast.wallsOverlap": "Le pareti di \"{name}\" si sovrappongono a un altro bin: {bins}",
   "settings.measureUnit": "Misura in",
   "settings.measureUnitHint": "L'unità per le misure di cassetto e baseplate che inserisci, e per le misure di bin e scomparti nel bin designer. Le dimensioni della griglia restano in unità griglia.",
   "settings.measureUnit.mm": "Millimetri",

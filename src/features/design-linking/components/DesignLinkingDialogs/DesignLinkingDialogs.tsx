@@ -17,6 +17,7 @@ import {
   useBinResizedListener,
   useKnifeRestPairing,
   useNewDesignFromDraw,
+  useWallOverlapWarning,
 } from '@/features/design-linking/hooks';
 
 export function DesignLinkingDialogs() {
@@ -25,6 +26,7 @@ export function DesignLinkingDialogs() {
   useBinResizedListener();
   useKnifeRestPairing();
   useNewDesignFromDraw();
+  useWallOverlapWarning();
 
   return (
     <>
