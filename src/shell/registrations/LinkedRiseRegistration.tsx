@@ -92,6 +92,7 @@ registerLinkedSlantResolver((designId) => {
     depth: ref.depth,
     height: ref.height,
     flatBase: ref.socketless === true,
+    ...(ref.feet ? { feet: ref.feet } : {}),
     fractionalEdgeX: ref.fractionalEdgeX,
     fractionalEdgeY: ref.fractionalEdgeY,
     cellMask: ref.cellMask,
