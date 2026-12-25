@@ -58,6 +58,7 @@ export function BinOverhangExtensions({
       const linkedId = bd.bin.linkedDesignId;
       // A knife rest finds the entry of its block, whose body is another one.
       const entry = bd.bin.pairRole === 'rest' ? undefined : designEntryFor(bd, designGeometries);
+      if (entry?.overhangBuiltIn) return [];
       return buildBinOverhangStrips(
         {
           id: bd.bin.id,

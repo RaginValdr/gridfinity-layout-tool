@@ -17,6 +17,8 @@ export interface DesignGeometryEntry {
   readonly depth: number;
   /** In the rendered frame, feet lift included. */
   readonly body?: DesignBody;
+  /** The bin's overhang is part of the geometry. */
+  readonly overhangBuiltIn?: boolean;
   /**
    * Companion handle-rest geometry for a knife-block design. A layout bin
    * with `pairRole: 'rest'` renders THIS instead of the block body. Footprint in
@@ -233,6 +235,7 @@ function buildEntry(designMesh: LinkedDesignMesh, inUse: ReadonlySet<string>): D
       ? { body: { ...body, baseMm: body.baseMm + detachableFeetLiftMm(designMesh.mesh) } }
       : {}),
     ...(rest !== undefined ? { rest } : {}),
+    ...(designMesh.overhangBuiltIn ? { overhangBuiltIn: true } : {}),
   };
 }
 
