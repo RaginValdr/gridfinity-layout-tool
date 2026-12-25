@@ -7,7 +7,8 @@
 import type { Result, ValidationError, LayoutError } from '@/core/result';
 import { ok, err } from '@/core/result';
 import { STAGING_ID } from '@/core/constants';
-import { canPlaceBin } from '@/shared/utils/validation';
+import { canPlaceBin, overhangAfterMove } from '@/shared/utils/validation';
+import { lastingOverhang } from '@/shared/utils/movedOverhang';
 import { layoutInvalidOperation, toPlacementError, validationInvalidLayer } from '@/core/result';
 import type { BinId, LayerId, GridUnits, HeightUnits, OverhangConfig } from '@/core/types';
 import { binId as toBinId, layerId as toLayerId, gridUnits } from '@/core/types';
@@ -35,6 +36,7 @@ export const moveBinFromStaging = defineCommand({
           x: GridUnits;
           y: GridUnits;
           height: HeightUnits;
+          overhang?: OverhangConfig;
           previousOverhang?: OverhangConfig;
         };
       };
@@ -68,8 +70,12 @@ export const moveBinFromStaging = defineCommand({
 
     const rect = { x, y, width: bin.width, depth: bin.depth };
     // A stashed bin keeps the position it left, and its explicit overhang is
-    // only correct there.
-    const overhang = x === bin.x && y === bin.y ? bin.overhang : undefined;
+    // only correct there, unless the bin was sized by hand.
+    const overhang = lastingOverhang(bin)
+      ? overhangAfterMove(bin, { ...rect, layerId }, ctx.aggregate)
+      : x === bin.x && y === bin.y
+        ? bin.overhang
+        : undefined;
     const validationResult = canPlaceBin(
       { ...rect, height: bin.height, overhang },
       layerId,
@@ -89,7 +95,9 @@ export const moveBinFromStaging = defineCommand({
           x,
           y,
           height: bin.height,
-          ...(overhang === bin.overhang ? {} : { previousOverhang: bin.overhang }),
+          ...(overhang === bin.overhang
+            ? {}
+            : { ...(overhang ? { overhang } : {}), previousOverhang: bin.overhang }),
         },
       },
     });
@@ -104,6 +112,6 @@ export const moveBinFromStaging = defineCommand({
     if (event.payload.height !== undefined) {
       bin.height = event.payload.height;
     }
-    if (event.payload.previousOverhang !== undefined) bin.overhang = undefined;
+    if (event.payload.previousOverhang !== undefined) bin.overhang = event.payload.overhang;
   },
 });

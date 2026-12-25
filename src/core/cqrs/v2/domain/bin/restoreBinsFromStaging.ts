@@ -18,6 +18,7 @@ import { binId as toBinId, layerId as toLayerId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
 import { binRestoreFromStagingSchema } from '@/core/cqrs/validation/schemas';
 import { cellKeys } from '@/shared/utils/restingStack';
+import { lastingOverhang } from '@/shared/utils/movedOverhang';
 
 /** The bins with a free footprint, each after the ones kept before it. */
 function freeFootprints(layout: Layout, placed: readonly Bin[], restored: readonly Bin[]): Bin[] {
@@ -116,18 +117,21 @@ export const restoreBinsFromStaging = defineCommand({
     const restored: Bin[] = [];
     for (const id of new Set(payload.ids.map(toBinId))) {
       const bin = staged.get(id);
-      if (bin) restored.push({ ...bin, layerId, overhang: undefined });
+      if (bin) restored.push({ ...bin, layerId, overhang: lastingOverhang(bin) });
     }
 
     const placed = layout.bins.filter((b) => b.layerId !== STAGING_ID);
+    // `fitAtOnce` looks at cells, and a size in mm reaches past them.
+    const sized = restored.some((bin) => bin.overhang !== undefined);
     const fitted =
       restored.length === 0
         ? []
-        : (fitAtOnce(layout, placed, restored) ?? fitInTurn(layout, placed, restored));
+        : ((sized ? null : fitAtOnce(layout, placed, restored)) ??
+          fitInTurn(layout, placed, restored));
 
     const moves = fitted.map((bin) => {
       const previousOverhang = staged.get(bin.id)?.overhang;
-      return previousOverhang === undefined ? { id: bin.id } : { id: bin.id, previousOverhang };
+      return previousOverhang === bin.overhang ? { id: bin.id } : { id: bin.id, previousOverhang };
     });
 
     return ok({
@@ -141,7 +145,7 @@ export const restoreBinsFromStaging = defineCommand({
     for (const bin of draft.bins) {
       if (!ids.has(bin.id)) continue;
       bin.layerId = event.payload.layerId;
-      if (bin.overhang !== undefined) bin.overhang = undefined;
+      if (lastingOverhang(bin) !== bin.overhang) bin.overhang = undefined;
     }
   },
 });
