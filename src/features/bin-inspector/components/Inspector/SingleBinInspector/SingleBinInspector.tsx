@@ -23,6 +23,7 @@ import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { ExtendToMarginToggle } from '../ExtendToMarginToggle';
 import { ExpandedFootprint } from '../ExpandedFootprint';
 import { BinSlantSection } from '../BinSlantSection';
+import { WallOverlapNote } from '../WallOverlapNote';
 import { useDrawerCeiling } from '@/shared/hooks/useDrawerCeiling';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
@@ -344,6 +345,7 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
                 })}
               </div>
             )}
+            <WallOverlapNote bin={bin} layout={layout} />
           </div>
         </div>
 
