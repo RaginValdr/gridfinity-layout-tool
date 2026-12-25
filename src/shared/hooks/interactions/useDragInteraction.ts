@@ -4,10 +4,12 @@ import { useHalfGridModeStore } from '@/core/store';
 import { getPlacementErrorMessage } from '@/shared/utils/validation';
 import { canSwapBins, findBinAtPosition } from '@/shared/utils/position';
 import { canPlaceGroup, snapGroupDelta } from '@/shared/utils/snap';
+import { snapMoveToWall } from '@/shared/utils/wallSnap';
 import { constrainGroupDelta } from './selection';
 import { capturePointer } from './interaction';
 import { findBinById, findBinsByIds } from '@/shared/utils/entity';
 import { placeCopies } from '@/shared/utils/binCopy';
+import { binMmBox } from '@/shared/utils/placedBody';
 import { expandPairIds } from '@/shared/utils/binPairs';
 import { STAGING_ID, getBaseCellSize } from '@/core/constants';
 import { isOk } from '@/core/result';
@@ -22,6 +24,7 @@ import type {
   SwapTarget,
   ValidationReason,
   BlockingInfo,
+  WallSnap,
 } from '@/core/types';
 
 /**
@@ -35,6 +38,7 @@ import type {
  * - **Duplicate mode**: Alt+drag creates copies instead of moving
  * - **Swap mode**: Shift+drag (desktop) or long-press (mobile) to swap with compatible bin
  * - **Drop targets**: Can drop to staging (stash)
+ * - **Walls**: A single bin lands against the wall of a neighbor that reaches past its cells
  *
  * ## Validation
  *
@@ -200,6 +204,7 @@ export function useDragInteraction(context: InteractionContext): ModeHandlers<Dr
       let invalidReason: ValidationReason | undefined;
       let blockingInfo: BlockingInfo | undefined;
       let isSnapped = false;
+      let wall: WallSnap | null = null;
       let finalDeltaX = deltaX;
       let finalDeltaY = deltaY;
 
@@ -232,8 +237,22 @@ export function useDragInteraction(context: InteractionContext): ModeHandlers<Dr
           }
         }
 
+        const moves = !interaction.duplicate && (deltaX !== 0 || deltaY !== 0);
+        const [single] = draggedBins;
+        if (
+          !swapTarget &&
+          moves &&
+          draggedBins.length === 1 &&
+          single.layerId === activeLayerId &&
+          !ctrlKeyRef.current
+        ) {
+          const step = useHalfGridModeStore.getState().halfGridMode ? 0.5 : 1;
+          wall = snapMoveToWall(single, layout, { x: deltaX, y: deltaY }, step);
+          isSnapped = wall !== null;
+        }
+
         // If no swap target, check normal placement validity
-        if (!swapTarget) {
+        if (!swapTarget && !wall) {
           // A copy only exists once the drag leaves its cell; in place, the drop
           // makes nothing, so there is no copy to check or snap.
           const asCopies = interaction.duplicate === true && (deltaX !== 0 || deltaY !== 0);
@@ -296,6 +315,7 @@ export function useDragInteraction(context: InteractionContext): ModeHandlers<Dr
         isOverGrid: overGrid,
         isSnapped,
         swapTarget,
+        wall: wall ?? undefined,
         invalidReason,
         blockingInfo,
       });
@@ -362,6 +382,17 @@ export function useDragInteraction(context: InteractionContext): ModeHandlers<Dr
       setSelectedBins([]);
       setDropTarget(null);
       setInteraction(null);
+      return;
+    }
+
+    const againstWall = findBinById(layout, interaction.binIds[0]);
+    if (interaction.wall && againstWall) {
+      const { box, placement } = interaction.wall;
+      const { x, y } = binMmBox(againstWall, layout);
+      if (x === box.x && y === box.y) return;
+      const movedBin = { ...againstWall, ...placement };
+      mlTracking.trackMove(movedBin, { x: againstWall.x, y: againstWall.y }, 'drag', 1);
+      execute(() => updateBin(againstWall.id, { ...placement }));
       return;
     }
 

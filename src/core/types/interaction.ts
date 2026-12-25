@@ -51,6 +51,14 @@ export interface SwapTarget {
   };
 }
 
+/** Where a bin stands against the wall of a neighbor, between the cells of the grid. */
+export interface WallSnap {
+  /** The space that the bin takes up, in mm from the front-left corner of the grid. */
+  readonly box: MmResize['box'];
+  /** The cells under that space, and how far it reaches past them. */
+  readonly placement: Rect & { readonly overhang: OverhangConfig };
+}
+
 /** A resize that can end between the cells of the grid. In mm from its front-left corner. */
 export interface MmResize {
   /** Where the pointer took hold of the handle. */
@@ -71,6 +79,8 @@ export type Interaction =
       type: 'draw';
       start: Coord;
       current: Coord;
+      /** Set while the wall of a neighbor reaches into the drawn cells. */
+      wall?: WallSnap;
     }
   | {
       type: 'drag';
@@ -85,6 +95,8 @@ export type Interaction =
       swapMode?: boolean;
       /** Target bin for swap if hovering over a compatible bin */
       swapTarget?: SwapTarget;
+      /** Set while the bin would land against a wall that is off the grid. */
+      wall?: WallSnap;
       /** True when position was auto-adjusted to nearest valid spot (shows amber tint) */
       isSnapped?: boolean;
       /** Why placement is invalid (for user feedback) */
@@ -105,6 +117,8 @@ export type Interaction =
       invalidReason?: ValidationReason;
       /** Details about what's blocking the resize */
       blockingInfo?: BlockingInfo;
+      /** Set while the handle stops at a wall that is off the grid. */
+      wall?: WallSnap;
       /** Set while the handle follows the pointer in mm instead of in grid units. */
       mm?: MmResize;
     }
