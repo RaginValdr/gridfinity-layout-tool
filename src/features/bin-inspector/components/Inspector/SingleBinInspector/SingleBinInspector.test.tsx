@@ -272,6 +272,13 @@ describe('SingleBinInspector', () => {
       expect(screen.getByText(/84 × 126 × 28 mm/)).toBeInTheDocument();
     });
 
+    it('counts the overhang in the real-world dimensions', () => {
+      const overhang = { enabled: true, left: 0, right: 10.5, front: 0, back: 0 };
+      const inspector = createMockInspector({ bin: { ...mockBin, overhang } });
+      render(<SingleBinInspector inspector={inspector} variant="desktop" />);
+      expect(screen.getByText(/94\.5 × 126 × 28 mm/)).toBeInTheDocument();
+    });
+
     it('renders height control in mm with the unit equivalent', () => {
       const inspector = createMockInspector();
       render(<SingleBinInspector inspector={inspector} variant="desktop" />);
