@@ -3,7 +3,9 @@ import { renderHook, act } from '@testing-library/react';
 import { useInteraction } from '@/features/grid-editor/hooks/useInteraction';
 import { useLayoutStore } from '@/core/store/layout';
 import { useInteractionStore } from '@/core/store/interaction';
+import { useToastStore } from '@/core/store/toast';
 import { gridUnits } from '@/core/types';
+import { createTestBin } from '@/test/testUtils';
 import { createMockGridRef, setupStores } from './useInteraction.testUtils';
 
 describe('startDraw', () => {
@@ -178,5 +180,25 @@ describe('draw pointer events', () => {
     // Should have created bins
     const bins = useLayoutStore.getState().layout.bins;
     expect(bins.length).toBeGreaterThan(0);
+  });
+
+  it('says why a bin does not go on a cell that a wall reaches into', () => {
+    const { layout } = useLayoutStore.getState();
+    const wide = createTestBin({
+      layerId: layout.layers[0].id,
+      width: gridUnits(1),
+      depth: gridUnits(1),
+      overhang: { enabled: true, left: 0, right: 10.5, front: 0, back: 0 },
+    });
+    useLayoutStore.setState({ layout: { ...layout, bins: [wide] } });
+    const { result } = renderHook(() => useInteraction(createMockGridRef()));
+
+    act(() => result.current.startDraw({ x: gridUnits(1), y: gridUnits(0) }));
+    act(() => {
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    });
+
+    expect(useLayoutStore.getState().layout.bins).toEqual([wide]);
+    expect(useToastStore.getState().toasts).toHaveLength(1);
   });
 });

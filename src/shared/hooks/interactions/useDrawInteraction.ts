@@ -7,7 +7,7 @@ import {
   useLibraryStore,
   useSharedPreviewStore,
 } from '@/core/store';
-import { canPlaceBin } from '@/shared/utils/validation';
+import { canPlaceBin, getPlacementErrorMessage } from '@/shared/utils/validation';
 import { snapToGrid } from '@/core/constants';
 import { snapDrawRect } from '@/shared/utils/snap';
 import { capturePointer } from './interaction';
@@ -174,6 +174,11 @@ export function useDrawInteraction(context: InteractionContext): ModeHandlers<Dr
             mlTracking.trackBinCreation({ ...binData, id: result.value }, 'draw');
             // Track for PostHog analytics
             trackBinCreated({ method: 'draw', count: 1, width, depth, height: layer.height });
+          } else {
+            const refused = canPlaceBin(binData, activeLayerId, layout);
+            if (!refused.valid) {
+              addToast(getPlacementErrorMessage(t, refused.reason, refused.blockingInfo), 'info');
+            }
           }
         });
       }

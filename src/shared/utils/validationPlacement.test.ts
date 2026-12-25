@@ -920,3 +920,100 @@ describe('canPlaceBin with a custom shape', () => {
     expect(canPlaceBin(onTheShape, LAYER_2, layout)).toMatchObject({ reason: 'exceeds_height' });
   });
 });
+
+describe('canPlaceBin with walls past the footprint', () => {
+  afterEach(() => registerLinkedSlantResolver(null));
+
+  const NONE = { left: 0, right: 0, front: 0, back: 0 };
+  const reach = (sides: Partial<typeof NONE>) => ({ enabled: true, ...NONE, ...sides });
+  const at = (x: number, y: number) => placementRect({ x, y, width: 1, depth: 1, height: 3 });
+
+  /** A 42 mm bin at the origin whose right wall stands at 52.5 mm. */
+  const wide = (overrides: Partial<Bin> = {}): Bin =>
+    createTestBin({
+      id: binId('wide'),
+      layerId: LAYER_1,
+      width: gridUnits(1),
+      depth: gridUnits(1),
+      overhang: reach({ right: 10.5 }),
+      ...overrides,
+    });
+  const layoutOf = (...bins: Bin[]): Layout => ({ ...makeSingleLayerLayout(), bins });
+
+  it("refuses a bin on a free cell that a neighbor's wall reaches into", () => {
+    expect(canPlaceBin(at(1, 0), LAYER_1, layoutOf(wide()))).toMatchObject({
+      reason: 'collision',
+      blockingInfo: { binId: 'wide' },
+    });
+    expect(canPlaceBin(at(2, 0), LAYER_1, layoutOf(wide()))).toEqual({ valid: true });
+  });
+
+  it('lets two walls meet, and refuses half a millimeter more', () => {
+    const next = (left: number) =>
+      canPlaceBin({ ...at(2, 0), overhang: reach({ left }) }, LAYER_1, layoutOf(wide()));
+    expect(next(31.5)).toEqual({ valid: true });
+    expect(next(32)).toMatchObject({ reason: 'collision' });
+  });
+
+  it('compares the depth at its own pitch', () => {
+    const layout: Layout = {
+      ...layoutOf(wide({ overhang: reach({ back: 10.5 }) })),
+      gridUnitMmY: mm(21),
+    };
+    const next = (front: number) =>
+      canPlaceBin({ ...at(0, 2), overhang: reach({ front }) }, LAYER_1, layout);
+    expect(next(10.5)).toEqual({ valid: true });
+    expect(next(11)).toMatchObject({ reason: 'collision' });
+  });
+
+  it("counts the overhang of a neighbor's linked design", () => {
+    registerLinkedSlantResolver(() => ({
+      width: 1,
+      depth: 1,
+      overhangMm: { ...NONE, right: 10.5 },
+    }));
+    const layout = layoutOf(wide({ overhang: undefined, linkedDesignId: designId('d1') }));
+    expect(canPlaceBin(at(1, 0), LAYER_1, layout)).toMatchObject({ reason: 'collision' });
+  });
+
+  it('compares cells alone in a layout without overhang, as before', () => {
+    const layout = layoutOf(wide({ x: gridUnits(1.5), y: gridUnits(1), overhang: undefined }));
+    for (let x = 0; x <= 4; x += 0.5) {
+      for (let y = 0; y <= 3; y += 0.5) {
+        const overlaps = Math.abs(x - 1.5) < 1 && Math.abs(y - 1) < 1;
+        expect(canPlaceBin(at(x, y), LAYER_1, layout).valid, `${x}, ${y}`).toBe(!overlaps);
+      }
+    }
+  });
+
+  it('ignores walls on another layer and in the stash', () => {
+    const layout: Layout = {
+      ...makeTwoLayerLayout(),
+      bins: [wide({ layerId: LAYER_2 }), wide({ id: binId('stashed'), layerId: STAGING_ID })],
+    };
+    expect(canPlaceBin(at(1, 0), LAYER_1, layout)).toEqual({ valid: true });
+  });
+
+  it('keeps a bin editable whose walls overlap already', () => {
+    const plain = createTestBin({ ...wide(), id: binId('plain'), x: gridUnits(1) });
+    const layout = layoutOf(wide(), { ...plain, overhang: undefined });
+    const taller = { ...at(1, 0), height: heightUnits(5) };
+    expect(canPlaceBin(taller, LAYER_1, layout, binId('plain'))).toEqual({ valid: true });
+  });
+
+  it("refuses an overhang that reaches a custom shape's cells, and not its notch", () => {
+    // A 2u × 2u L: the back right grid unit is left out.
+    const shaped = createTestBin({
+      id: binId('shaped'),
+      layerId: LAYER_1,
+      width: gridUnits(2),
+      depth: gridUnits(2),
+      cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] },
+    });
+    const next = (y: number, left: number) =>
+      canPlaceBin({ ...at(2, y), overhang: reach({ left }) }, LAYER_1, layoutOf(shaped));
+    expect(next(0, 0.5)).toMatchObject({ reason: 'collision' });
+    expect(next(1, 42)).toEqual({ valid: true });
+    expect(next(1, 42.5)).toMatchObject({ reason: 'collision' });
+  });
+});
