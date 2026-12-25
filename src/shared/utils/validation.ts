@@ -20,7 +20,7 @@ import type { TFunction } from '@/i18n';
 import { STAGING_ID } from '@/core/constants';
 
 export { isValidDrawer, isValidLayer, isValidBin, isValidCategory } from './validationGuards';
-export { canPlaceBin } from './validationPlacement';
+export { canPlaceBin, overhangAfterMove } from './validationPlacement';
 export { validateCustomProperties } from './validationProperties';
 export {
   validateImport,

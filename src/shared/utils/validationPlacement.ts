@@ -22,6 +22,7 @@ import type {
   Rect,
   BinId,
   LayerId,
+  OverhangConfig,
   SlantConfig,
 } from '@/core/types';
 import { isFootprintInsideOutline } from './drawerOutlineGeometry';
@@ -36,6 +37,8 @@ import {
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { footprintRects, type Footprint } from './binShape';
 import { footprintsOverlap } from './collision';
+import { movedOverhangs, samePlace } from './movedOverhang';
+import type { BinPlace } from './movedOverhang';
 import { bodiesOverlap, placedBodyRects } from './placedBody';
 import { placedSlant, slantConflicts } from './placedSlant';
 import type { RestingStack } from './restingStack';
@@ -157,7 +160,7 @@ export function canPlaceBin(
     cellMask?: BinCellMask;
     extendToMargin?: boolean;
     marginTaper?: Bin['marginTaper'];
-    /** Inherited only while the footprint stays put: a move or resize drops it. */
+    /** Inherited while the footprint stays put. A move keeps the size of a bin that was sized by hand. */
     overhang?: Bin['overhang'];
   },
   layerId: LayerId,
@@ -171,6 +174,15 @@ export function canPlaceBin(
   // footprint and height; the bin's clearance, linked rise, slant and shape
   // travel with it. A shape lapses where the new footprint no longer fits it.
   const existing = excludeBinId !== undefined ? bins.find((b) => b.id === excludeBinId) : undefined;
+  const stays = existing !== undefined && samePlace(existing, { ...rect, layerId });
+  if (existing && !stays && !('overhang' in rect)) {
+    const options = movedOverhangs(existing, { ...rect, layerId }, layout);
+    if (options.length > 0) {
+      return firstThatFits(options, (overhang) =>
+        canPlaceBin({ ...rect, overhang }, layerId, layout, excludeBinId, excludeBinIds)
+      ).result;
+    }
+  }
   const inherit = <
     K extends
       | 'clearanceHeight'
@@ -207,16 +219,7 @@ export function canPlaceBin(
     cellMask: inherit('cellMask'),
     extendToMargin: inherit('extendToMargin'),
     marginTaper: inherit('marginTaper'),
-    overhang:
-      'overhang' in rect
-        ? rect.overhang
-        : existing?.layerId === layerId &&
-            existing.x === rect.x &&
-            existing.y === rect.y &&
-            existing.width === rect.width &&
-            existing.depth === rect.depth
-          ? existing.overhang
-          : undefined,
+    overhang: 'overhang' in rect ? rect.overhang : stays ? existing.overhang : undefined,
     category: toCategoryId(''),
     label: '',
     notes: '',
@@ -305,6 +308,37 @@ export function canPlaceBin(
   }
 
   return { valid: true };
+}
+
+/** The first overhang that has room, else the first of all with the reason that it has none. */
+function firstThatFits(
+  options: readonly OverhangConfig[],
+  check: (overhang: OverhangConfig) => ValidationResult
+): { readonly overhang: OverhangConfig; readonly result: ValidationResult } {
+  const [first, ...others] = options;
+  const result = check(first);
+  if (!result.valid) {
+    for (const overhang of others) {
+      const other = check(overhang);
+      if (other.valid) return { overhang, result: other };
+    }
+  }
+  return { overhang: first, result };
+}
+
+/**
+ * The overhang that `bin` has after a move to `to`, which is the one that
+ * {@link canPlaceBin} checks for that move. Undefined where the move clears it.
+ */
+export function overhangAfterMove(bin: Bin, to: BinPlace, layout: Layout): Bin['overhang'] {
+  const { x, y, width, depth, layerId } = to;
+  if (samePlace(bin, to)) return bin.overhang;
+  const options = movedOverhangs(bin, to, layout);
+  if (options.length < 2) return options.at(0);
+  const moved = { ...bin, x, y, width, depth };
+  return firstThatFits(options, (overhang) =>
+    canPlaceBin({ ...moved, overhang }, layerId, layout, bin.id)
+  ).overhang;
 }
 
 /**

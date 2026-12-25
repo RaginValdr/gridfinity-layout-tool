@@ -9,7 +9,8 @@ import type { z } from 'zod';
 import type { Result, ValidationError, LayoutError } from '@/core/result';
 import { ok, err } from '@/core/result';
 import { STAGING_ID } from '@/core/constants';
-import { canPlaceBin } from '@/shared/utils/validation';
+import { canPlaceBin, overhangAfterMove } from '@/shared/utils/validation';
+import { lastingOverhang } from '@/shared/utils/movedOverhang';
 import { sanitizeBinItems } from '@/shared/utils/binItems';
 import { layoutInvalidOperation, toPlacementError } from '@/core/result';
 import type { Bin, BinCellMask, BinId, Layout } from '@/core/types';
@@ -188,11 +189,15 @@ export const updateBin = defineCommand({
     // An explicit overhang is only correct for the position it was computed
     // for, so moving or resizing the bin drops it — otherwise a dragged bin
     // keeps extending into space it no longer borders, and footprint
-    // validation would still read as legal. Skipped when the same update sets
-    // an overhang itself (`'overhang' in changes`), which is how a caller
-    // repositions and re-extends atomically.
+    // validation would still read as legal. A bin that was sized by hand keeps
+    // its size instead, with the sides worked out again. Skipped when the same
+    // update sets an overhang itself (`'overhang' in changes`), which is how a
+    // caller repositions and re-extends atomically.
     if (spatial && !('overhang' in changes) && existing.overhang !== undefined) {
-      changes.overhang = undefined;
+      const kept =
+        lastingOverhang(existing) &&
+        overhangAfterMove(existing, { ...existing, ...changes }, ctx.aggregate);
+      if (kept !== existing.overhang) changes.overhang = kept;
     }
 
     const shape = linkedShape(existing, changes, 'cellMask' in payload.updates, ctx.aggregate);
