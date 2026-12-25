@@ -13,6 +13,7 @@ import { getRestingStack, getUnevenlySupported } from '@/shared/utils/restingSta
 import { getSlantIssues } from '@/shared/utils/slantRow';
 import { placedSlant } from '@/shared/utils/placedSlant';
 import { useLinkedRiseKey } from '@/shared/hooks/useLinkedRiseKey';
+import { getWallOverlaps } from '@/shared/utils/wallOverlap';
 import { getCategoryPatternIndex, getCategoryPatternStyle } from './categoryPatterns';
 import { ResizeHandles } from '../ResizeHandles';
 import { calculateBinLayout } from './calculateBinLayout';
@@ -125,6 +126,9 @@ function BinComponent({
     ).has(bin.id)
   );
   const restingHeight = formatHeightUnits(restingZ);
+  const wallsOverlap = useLayoutStore(
+    (state) => !isGhost && getWallOverlaps(state.layout, riseKey).has(bin.id)
+  );
   const slantSide = useLayoutStore((s) => (isGhost ? null : placedSlant(bin, s.layout)?.plan.side));
   const pulsing = useBinPulsing(bin.id) && !isGhost;
   const slantNeedsAttention = useLayoutStore(
@@ -296,6 +300,7 @@ function BinComponent({
         <BinCornerBadges
           small={useSmallBadges}
           locked={isLocked}
+          wallsOverlap={wallsOverlap}
           slantSide={slantSide}
           slantAttention={slantNeedsAttention}
         />
@@ -461,7 +466,8 @@ function BinComponent({
         (slantSide
           ? t('grid.bin.ariaLabelSlant', { side: t(`binDesigner.overhang.side.${slantSide}`) })
           : '') +
-        (slantNeedsAttention ? t('grid.bin.ariaLabelSlantIssue') : '')
+        (slantNeedsAttention ? t('grid.bin.ariaLabelSlantIssue') : '') +
+        (wallsOverlap ? t('grid.bin.ariaLabelWallsOverlap') : '')
       }
       aria-pressed={isSelected}
       tabIndex={isGhost ? -1 : 0}

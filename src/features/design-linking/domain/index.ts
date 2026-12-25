@@ -28,6 +28,9 @@ export {
 // A resize that would grow a placement's end support past what fits
 export { resizeBlockedBySupport, resizeOrder, supportBreaks } from './resizeSupport';
 
+// An overhang that grows into the bins next to a placement
+export { wallBreaks } from './wallBreaks';
+
 export { resizeLimitBreached } from './resizeLimits';
 export type { ResizeLimit } from './resizeLimits';
 

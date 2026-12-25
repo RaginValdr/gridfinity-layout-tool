@@ -218,6 +218,26 @@ describe('v2 bin.restoreFromStaging', () => {
     expect(restoredIds(layout, ids, 'layer_1')).toEqual([binId('a')]);
   });
 
+  it('leaves out a bin on a free cell that the walls of a placed bin reach into', () => {
+    const layout = makeLayout({
+      bins: [
+        makeBin('reaching', {
+          x: gridUnits(0),
+          y: gridUnits(0),
+          width: gridUnits(1),
+          depth: gridUnits(1),
+          overhang: { enabled: true, left: 0, right: 10.5, front: 0, back: 0 },
+        }),
+        staged('in-the-way', 1, 0, { width: gridUnits(1), depth: gridUnits(1) }),
+        staged('a', 2, 0, { width: gridUnits(1), depth: gridUnits(1) }),
+      ],
+    });
+    const ids = ['in-the-way', 'a'];
+
+    expect(updateLoopIds(layout, ids, 'layer_1')).toEqual([binId('a')]);
+    expect(restoredIds(layout, ids, 'layer_1')).toEqual([binId('a')]);
+  });
+
   it('rejects a layer that does not exist', () => {
     const layout = makeLayout({ bins: [staged('a', 0, 0)] });
     const result = restoreBinsFromStaging.handle(

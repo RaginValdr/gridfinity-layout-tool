@@ -736,6 +736,7 @@ const en: Record<string, string> = {
   'inspector.maxHeightHint': 'Max {max}mm: {reason}',
   'inspector.heightReasonDrawerHeight': 'drawer height',
   'inspector.heightReasonRemainingSpace': 'remaining space',
+  'inspector.wallsOverlap': 'Its walls overlap another bin: {bins}',
   'inspector.restsAt': 'Rests {height}u above the plate',
   'inspector.unevenSupport': 'Part of its base is unsupported',
   'inspector.customProperties': 'Custom properties',
@@ -2195,8 +2196,10 @@ const en: Record<string, string> = {
   'grid.bin.ariaLabelCategory': ', category {category}',
   'grid.bin.ariaLabelLocked': ', size locked',
   'grid.bin.ariaLabelSlantIssue': ', slant needs attention',
+  'grid.bin.ariaLabelWallsOverlap': ', walls overlap another bin',
   'grid.bin.ariaLabelSlant': ', slant ({side})',
   'grid.bin.slantIssue': 'Slant needs attention',
+  'grid.bin.wallsOverlap': 'Walls overlap another bin',
   'grid.bin.slantToward': 'Slant ({side})',
   'grid.bin.ariaLabelRestsAt': ', resting {height}u above the plate',
   'grid.bin.ariaLabelUneven': ', part of its base unsupported',
@@ -6937,6 +6940,7 @@ const en: Record<string, string> = {
     '{count} bin kept its old shape because there was no room',
   'designLinking.toast.refusedShape_other':
     '{count} bins kept their old shape because there was no room',
+  'designLinking.toast.wallsOverlap': 'The walls of "{name}" overlap another bin: {bins}',
 
   // Blocked resize dialog
   'designLinking.blockedResize.title': 'Design not updated',

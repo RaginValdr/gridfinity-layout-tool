@@ -9,5 +9,6 @@ export { useDesignSavedListener } from './useDesignSavedListener';
 export { useBinResizedListener } from './useBinResizedListener';
 export { useKnifeRestPairing } from './useKnifeRestPairing';
 export { useNewDesignFromDraw } from '@/features/design-linking/hooks/useNewDesignFromDraw';
+export { useWallOverlapWarning } from './useWallOverlapWarning';
 export { useDesignSizeMatch } from './useDesignSizeMatch';
 export type { DesignSizeMatch } from './useDesignSizeMatch';

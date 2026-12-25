@@ -20,6 +20,7 @@ sources:
   - src/shared/utils/slantRow.ts
   - src/shared/utils/slantRowFill.ts
   - src/shared/utils/validationPlacement.ts
+  - src/shared/utils/wallOverlap.ts
   - src/shell/keyboard/handlers.ts
   - src/shared/utils/rotation.ts
   - src/shared/utils/expandToFit.ts
@@ -292,6 +293,7 @@ Look at what is in or under those cells. The fill button doesn't put a bin on th
 
 - Cells that the drawer shape removes.
 - Cells of an end support on the same layer.
+- Cells that the walls of a bin with an overhang reach into.
 - Cells over or under a slanted bin or its end support on a different layer.
 - Cells where a bin of the layer height would stand above the drawer top, or rest on the clearance of a lower bin.
 
@@ -318,6 +320,13 @@ The badge of a slanted bin changes to a warning (<Ui k="grid.bin.slantIssue" />)
 | <Ui k="inspector.slant.issue.blocked" />     | Move the bin that stands on the end support, or the bin over or under this bin on a different layer.                |
 
 If <Ui k="inspector.slant.matchRow" /> doesn't show, a bin in the row can't slant, or the top leans over a bin outside the row.
+
+### Two bins next to each other show a warning
+
+The badge (<Ui k="grid.bin.wallsOverlap" />) means that the walls of the two bins would print in the same space. This occurs when a saved design gets a larger overhang, because every bin that uses the design gets it too. Select one of the bins to read which bins it overlaps. Then do one of these:
+
+- Move one of the bins away.
+- Make the overhang in [the bin designer](../designer/size-and-shape#fit-a-drawer-with-overhang-and-taper) smaller.
 
 ### A slant change doesn't apply
 

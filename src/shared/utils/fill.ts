@@ -3,6 +3,7 @@ import { effectiveGridUnitMmY } from '@/core/types';
 import { generateBinId, CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { footprintRects, isShapedFootprint, type FootprintRect } from './binShape';
 import { footprintsOverlap } from './collision';
+import { placedBodyRects, reachesPastFootprint } from './placedBody';
 import { slantZone } from './placedSlant';
 import type { RestingBin } from './restingStack';
 import { getRestingStack, newViolations, resolveRestingStack } from './restingStack';
@@ -10,6 +11,8 @@ import { getOutsideCellSet } from './drawerOutlineCells';
 import { drawerFrameOutline } from './outlineFrame';
 
 const HEIGHT_EPSILON = 1e-9;
+/** In grid units: far below the 0.5 mm that a wall moves by. */
+const WALL_EPSILON = 1e-6;
 
 /**
  * Cells a bin on `layerId` cannot cover: outside a non-rectangular drawer,
@@ -100,9 +103,28 @@ function binCells(
   return cells;
 }
 
+/** Cells that the walls of a bin on `layerId` reach into past its own footprint. */
+function wallCells(bins: Bin[], layerId: LayerId, layout: Layout, step: number): Set<string> {
+  const pitchX = layout.gridUnitMm;
+  const pitchY = effectiveGridUnitMmY(layout);
+  const cells = new Set<string>();
+  for (const bin of bins) {
+    if (bin.layerId !== layerId || !reachesPastFootprint(bin, layout)) continue;
+    for (const body of placedBodyRects(bin, layout)) {
+      // Shrunk by the tolerance, so a wall that ends on a grid line leaves the next cell free.
+      const x = body.x0 / pitchX + WALL_EPSILON;
+      const y = body.y0 / pitchY + WALL_EPSILON;
+      const width = body.x1 / pitchX - WALL_EPSILON - x;
+      const depth = body.y1 / pitchY - WALL_EPSILON - y;
+      addCoveredCells({ x, y, width, depth }, step, layout.drawer, cells);
+    }
+  }
+  return cells;
+}
+
 /**
- * The footprint cells plus those where a new bin of the layer's height could
- * not rest.
+ * The footprint cells plus those that a wall reaches into and those where a
+ * new bin of the layer's height could not rest.
  */
 export function createOccupiedCellSet(
   bins: Bin[],
@@ -111,6 +133,7 @@ export function createOccupiedCellSet(
   step: 0.5 | 1 = 1
 ): Set<string> {
   const occupied = createFootprintCellSet(bins, layerId, layout, step);
+  for (const key of wallCells(bins, layerId, layout, step)) occupied.add(key);
   for (const key of unrestableCells(bins, layerId, layout, step)) occupied.add(key);
   return occupied;
 }
@@ -373,8 +396,9 @@ export function fillAllWithSize(
 /**
  * Whole grid cells where `fillGaps` can still place a bin: a cell counts when
  * any part of it at the fill's step is free and inside the drawer. It skips
- * what the fill skips (the drawer shape, end supports, cells a bin can't rest
- * on), so the gap count on the fill button never offers space the fill leaves.
+ * what the fill skips (the drawer shape, end supports, walls past their own
+ * cells, cells a bin can't rest on), so the gap count on the fill button never
+ * offers space the fill leaves.
  */
 export function countFillableCells(
   layout: Layout,

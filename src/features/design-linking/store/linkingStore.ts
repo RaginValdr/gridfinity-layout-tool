@@ -6,6 +6,7 @@
  */
 
 import { create } from 'zustand';
+import type { WallTaperSides } from '@/core/types';
 import type {
   PendingSyncState,
   PendingDeleteWarningState,
@@ -43,6 +44,14 @@ interface LinkingStoreState {
    * again asks afresh. Session-scoped on purpose — not persisted.
    */
   declinedSyncs: Record<string, string>;
+
+  /**
+   * Each design's overhang as the layout last saw it, or null before the first
+   * look. `useWallOverlapWarning` unmounts while the designer is open, and
+   * compares with this on the way back. Session-scoped, like `declinedSyncs`.
+   */
+  seenOverhangs: ReadonlyMap<DesignId, WallTaperSides | undefined> | null;
+  setSeenOverhangs: (seen: ReadonlyMap<DesignId, WallTaperSides | undefined>) => void;
 
   // Sync dialog actions
   showSyncDialog: (
@@ -109,6 +118,9 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
   pendingBlockedResize: null,
   pendingDesignerUpdated: null,
   declinedSyncs: {},
+  seenOverhangs: null,
+
+  setSeenOverhangs: (seen) => set({ seenOverhangs: seen }),
 
   showSyncDialog: (
     binIds,
