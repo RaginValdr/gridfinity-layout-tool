@@ -62,3 +62,9 @@ export function placedBodyRects(bin: Bin, layout: Layout): BodyRect[] {
 export function bodiesOverlap(a: BodyRect, b: BodyRect): boolean {
   return a.x0 < b.x1 - EPS && b.x0 < a.x1 - EPS && a.y0 < b.y1 - EPS && b.y0 < a.y1 - EPS;
 }
+
+/** Whether a bin's walls stand past its footprint on any side. */
+export function reachesPastFootprint(bin: Bin, layout: Layout): boolean {
+  const { left, right, front, back } = placedSides(bin, layout);
+  return left > EPS || right > EPS || front > EPS || back > EPS;
+}
