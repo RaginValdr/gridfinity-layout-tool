@@ -13,6 +13,7 @@ import {
   registryHeightFields,
   registryOverhangFields,
   registrySlantFields,
+  registryFeetFields,
   registrySplitFields,
   refreshRegistryEntries,
   registerDesign,
@@ -743,6 +744,67 @@ describe('customBinRegistry', () => {
       refreshOne('d1', DEFAULT_BIN_PARAMS);
       expect(loadRegistry()[0]?.splitToFitBed).toBeUndefined();
     });
+  });
+
+  describe('foot facts', () => {
+    const FEET = { halfSockets: false, latticeX: 'grid', latticeY: 'grid' };
+    const withBase = (base: Partial<BinParams['base']>): BinParams => ({
+      ...DEFAULT_BIN_PARAMS,
+      base: { ...DEFAULT_BIN_PARAMS.base, ...base },
+    });
+    const overhang = { enabled: true, left: 0, right: 10.5, front: 0, back: 0 };
+
+    it('records half sockets and the lattice of each axis', () => {
+      expect(registryFeetFields(DEFAULT_BIN_PARAMS).feet).toEqual(FEET);
+      expect(registryFeetFields(withBase({ halfSockets: true })).feet?.halfSockets).toBe(true);
+      expect(registryFeetFields(withBase({ footLatticeX: 'half' })).feet).toEqual({
+        ...FEET,
+        latticeX: 'half',
+      });
+    });
+
+    it('reads the lattice of detachable feet, which half sockets do not change', () => {
+      const params = withBase({ halfSockets: true, feet: 'detachable', footLatticeY: 'half' });
+      expect(registryFeetFields(params).feet).toEqual({ ...FEET, latticeY: 'half' });
+    });
+
+    it('records an overhang only as far as feet stand under it', () => {
+      const at = (config: BinParams['overhang']) =>
+        registryFeetFields({ ...DEFAULT_BIN_PARAMS, overhang: config }).feet?.overhangMm;
+      expect(at({ ...overhang, feet: true })).toEqual({ left: 0, right: 10.5, front: 0, back: 0 });
+      expect(at(overhang)).toBeUndefined();
+      const taper = { enabled: true, profile: 'chamfer' as const, bandHeight: 8 };
+      const flare = { left: 0, front: 0, back: 0 };
+      expect(at({ ...overhang, feet: true, taper: { ...taper, ...flare, right: 2 } })?.right).toBe(
+        8.5
+      );
+      expect(at({ ...overhang, feet: true, taper: { ...taper, ...flare, right: 10.5 } })).toBe(
+        undefined
+      );
+    });
+
+    it('has none for a flat base', () => {
+      expect(registryFeetFields(withBase({ style: 'flat' })).feet).toBeUndefined();
+    });
+
+    it('round-trips through storage', () => {
+      const params = { ...DEFAULT_BIN_PARAMS, overhang: { ...overhang, feet: true } };
+      const fields = registryFeetFields(params);
+      upsertRegistryEntry({ ...makeRef('d1'), ...fields });
+      expect(loadRegistry()[0]?.feet).toEqual(fields.feet);
+    });
+
+    it.each([true, { ...FEET, latticeX: 'diagonal' }, { latticeX: 'grid', latticeY: 'grid' }])(
+      'drops a stored %j',
+      (stored) => {
+        localStorage.setItem(
+          'gridfinity-custom-bins-v1',
+          JSON.stringify([{ ...makeRef('d1'), feet: stored }])
+        );
+        expect(loadRegistry()[0]).toBeDefined();
+        expect(loadRegistry()[0]?.feet).toBeUndefined();
+      }
+    );
   });
 
   describe('grid-line split facts', () => {

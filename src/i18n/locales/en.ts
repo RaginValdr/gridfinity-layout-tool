@@ -734,6 +734,9 @@ const en: Record<string, string> = {
   'inspector.heightReasonRemainingSpace': 'remaining space',
   'inspector.restsAt': 'Rests {height}u above the plate',
   'inspector.unevenSupport': 'Part of its base is unsupported',
+  'inspector.footHold.straddles':
+    "A foot is on the edge of a pocket, so this bin won't drop into the baseplate",
+  'inspector.footHold.slides': 'Its feet leave room in the pocket, so this bin can slide',
   'inspector.customProperties': 'Custom properties',
   'inspector.deleteAll': 'Delete all',
   'inspector.confirmDelete.title': 'Delete bin',
@@ -2194,6 +2197,8 @@ const en: Record<string, string> = {
   'grid.bin.slantToward': 'Slant ({side})',
   'grid.bin.ariaLabelRestsAt': ', resting {height}u above the plate',
   'grid.bin.ariaLabelUneven': ', part of its base unsupported',
+  'grid.bin.ariaLabelFootHold.straddles': ', does not drop into the baseplate',
+  'grid.bin.ariaLabelFootHold.slides': ', can slide',
   'grid.announce.movedTo': 'Moved to {label} at column {col}, row {row}',
   'grid.announce.binDimensions': '{width} by {depth} bin',
 
