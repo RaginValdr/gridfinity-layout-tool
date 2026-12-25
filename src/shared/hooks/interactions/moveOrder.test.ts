@@ -32,6 +32,37 @@ function movedInTurn(order: Bin[], dx: number, dy: number, start: Layout): numbe
   return moved;
 }
 
+describe('bins with a size in mm', () => {
+  const sides = { enabled: true, left: 0, right: 10.5, front: 0, back: 0 };
+  const overhang = { ...sides, feet: false, sizedInMm: true };
+  // 52.5 mm and 73.5 mm, which fill three tiles.
+  const first = at('first', 0, 0, { overhang });
+  const second = at('second', 1.5, 0, {
+    width: gridUnits(1.5),
+    overhang: { ...overhang, left: 10.5, right: 0 },
+  });
+  const start = { ...layout, bins: [first, second] };
+
+  it.each([
+    [1, 0],
+    [0.5, 0],
+    [0, 2],
+  ])('move together by %s, %s', (dx, dy) => {
+    const order = moveOrder([first, second], dx, dy, L1, start);
+    expect(groupMoveLands(order, dx, dy, L1, start)).toBe(true);
+  });
+
+  it('swap with another bin and keep their size', () => {
+    const other = at('other', 5, 5);
+    const swapped = landUpdates(swapUpdates(first, other, false), {
+      ...layout,
+      bins: [first, other],
+    });
+    if (!swapped.lands) throw new Error('refused');
+    expect(swapped.layout.bins.find((b) => b.id === first.id)).toMatchObject({ x: 5, overhang });
+  });
+});
+
 describe('moveOrder', () => {
   const column = [at('a', 0, 0), at('b', 0, 1), at('c', 0, 2)];
 
