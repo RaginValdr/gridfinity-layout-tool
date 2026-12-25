@@ -8,15 +8,17 @@
  */
 
 import { effectiveGridUnitMmY } from '@/core/types';
-import type { Bin, BinId, LayerId, Layout, Rect, WallSnap } from '@/core/types';
+import type { Bin, BinId, LayerId, Layout, Rect, ResizeHandle, WallSnap } from '@/core/types';
 import { linkedDesignFacts } from './linkedDesignFacts';
 import { resolveMmPlacement, takesMmPlacement } from './mmPlacement';
-import { closestSize } from './mmResize';
+import { closestSize, resizeByMm } from './mmResize';
 import { lastingOverhang } from './movedOverhang';
 import { binMmBox, placedSides } from './placedBody';
 import type { MmBox } from './placedBody';
 
 const EPS = 1e-6;
+/** Sizes go in steps of 0.5 mm, and a wall can stand between two of those. */
+const SNAPPED_MM = 0.5;
 
 type Side = 'left' | 'right' | 'front' | 'back';
 
@@ -147,6 +149,47 @@ export function snapDrawToWalls(
     boxOf,
   });
   return size && settled(bin, withBin, boxOf(size));
+}
+
+/** Whether a wall of `box` stands right against a wall that reaches past the cells of a neighbor. */
+function touches(box: MmBox, { box: walls, past }: Neighbor): boolean {
+  const near = (a: number, b: number): boolean => Math.abs(a - b) < SNAPPED_MM;
+  const beside = box.y < back(walls) - EPS && walls.y < back(box) - EPS;
+  const inLine = box.x < right(walls) - EPS && walls.x < right(box) - EPS;
+  return (
+    (beside && past.right > EPS && near(box.x, right(walls))) ||
+    (beside && past.left > EPS && near(right(box), walls.x)) ||
+    (inLine && past.back > EPS && near(box.y, back(walls))) ||
+    (inLine && past.front > EPS && near(back(box), walls.y))
+  );
+}
+
+/**
+ * A bin that a resize in grid units would push into the wall of a neighbor, up to
+ * that wall. A side that stands against such a wall already stays there while the
+ * handle moves another one. `asked` is the cells that the handle asks for.
+ */
+export function snapResizeToWall(
+  bin: Bin,
+  layout: Layout,
+  handle: ResizeHandle,
+  asked: Rect
+): WallSnap | null {
+  // A resize in grid units resizes a linked design as well, which has no size in mm.
+  if (bin.linkedDesignId !== undefined || !sizeable(bin, layout)) return null;
+  const sized = { ...bin, overhang: lastingOverhang(bin) };
+  const start = binMmBox(sized, layout);
+  const to = cellsInMm(asked, layout);
+  const walls = neighborsOf(bin.id, bin.layerId, layout).filter(
+    (n) => reachesPast(n) && (overlap(n.box, to) || touches(start, n))
+  );
+  if (walls.length === 0) return null;
+
+  const { box, placement } = resizeByMm(sized, layout, handle, {
+    x: handle.includes('w') ? to.x - start.x : right(to) - right(start),
+    y: handle.includes('s') ? to.y - start.y : back(to) - back(start),
+  });
+  return placement && walls.some((n) => touches(box, n)) ? { box, placement } : null;
 }
 
 /**

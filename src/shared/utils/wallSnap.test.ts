@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Bin, Layout, Rect, WallSnap } from '@/core/types';
-import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
+import type { Bin, Layout, Rect, ResizeHandle, WallSnap } from '@/core/types';
+import { binId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { holdingFeet } from './footHold';
 import { registerLinkedSlantResolver } from './linkedDesignFacts';
 import { resolveMmPlacement } from './mmPlacement';
 import { binMmBox } from './placedBody';
-import { snapDrawToWalls, snapMoveToWall } from './wallSnap';
+import { snapDrawToWalls, snapMoveToWall, snapResizeToWall } from './wallSnap';
 
 const LAYER = layerId('layer1');
 
@@ -165,5 +165,57 @@ describe('snapMoveToWall', () => {
     const shaped = binAt('b', rect(4, 0, 2, 2), { cellMask: { cols: 4, rows: 4, cells } });
     expect(move(shaped, [wide], -3)).toBeNull();
     expect(move(binAt('b', rect(4, 0), { pairId: 'pair' }), [wide], -3)).toBeNull();
+  });
+});
+
+describe('snapResizeToWall', () => {
+  const resize = (bin: Bin, bins: Bin[], handle: ResizeHandle, to: Rect) => {
+    const layout = layoutOf([...bins, bin]);
+    return checked(bin, layout, snapResizeToWall(bin, layout, handle, to));
+  };
+
+  it('takes the left side of a bin to the wall at 52.5 mm', () => {
+    expect(resize(binAt('b', rect(2, 0)), [wide], 'w', rect(1, 0, 2))).toEqual({
+      x: 52.5,
+      y: 0,
+      width: 73.5,
+      depth: 42,
+    });
+  });
+
+  it('keeps a side at the wall while another one moves', () => {
+    const beside = mmBin('b', 52.5, 0, 73.5, 42);
+    expect(resize(beside, [wide], 'e', rect(1.5, 0, 2.5))).toEqual({
+      x: 52.5,
+      y: 0,
+      width: 115.5,
+      depth: 42,
+    });
+    expect(resize(beside, [wide], 'n', rect(1.5, 0, 1.5, 2))).toEqual({
+      x: 52.5,
+      y: 0,
+      width: 73.5,
+      depth: 84,
+    });
+  });
+
+  it('takes the front side of a bin to the wall at 52.5 mm', () => {
+    expect(resize(binAt('b', rect(0, 2)), [deep], 's', rect(0, 1, 1, 2))).toEqual({
+      x: 0,
+      y: 52.5,
+      width: 42,
+      depth: 73.5,
+    });
+  });
+
+  it('leaves everything else to the grid', () => {
+    const plain = binAt('plain', rect(0, 0));
+    expect(resize(binAt('b', rect(2, 0)), [plain], 'w', rect(0, 0, 3))).toBeNull();
+    expect(resize(binAt('b', rect(3, 0)), [wide], 'w', rect(2, 0, 2))).toBeNull();
+  });
+
+  it('leaves a linked bin to the grid, as that resizes its design', () => {
+    const linked = binAt('b', rect(2, 0), { linkedDesignId: designId('d') });
+    expect(resize(linked, [wide], 'w', rect(1, 0, 2))).toBeNull();
   });
 });
