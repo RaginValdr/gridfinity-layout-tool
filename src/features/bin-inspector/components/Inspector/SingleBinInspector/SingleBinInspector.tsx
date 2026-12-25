@@ -7,6 +7,7 @@ import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { getBinLocationContext, isBinLocked } from '@/shared/utils/binLocation';
 import { getUnevenlySupported } from '@/shared/utils/restingStack';
 import { getFootHoldIssues } from '@/shared/utils/footHold';
+import { binMmBox } from '@/shared/utils/mmPlacement';
 import { useLinkedRiseKey } from '@/shared/hooks/useLinkedRiseKey';
 import { useRestingStack } from '@/shared/hooks/useRestingStack';
 import {
@@ -109,6 +110,8 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
     formatMmValue(units * layout.heightUnitMm + offsetMm);
   const minSize = halfGridMode ? 0.5 : 1;
   const stepSize = halfGridMode ? 0.5 : 1;
+
+  const allotted = binMmBox(bin, layout);
 
   // Sizing for mobile vs desktop
   const labelSize = isMobile ? 'text-sm mb-2' : 'text-xs mb-1';
@@ -224,8 +227,7 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
           <div className="flex items-center gap-1.5 text-sm text-content-tertiary">
             <RulerIcon size="sm" />
             <span className="tabular-nums">
-              {formatMmValue(bin.width * layout.gridUnitMm)} ×{' '}
-              {formatMmValue(bin.depth * layout.gridUnitMm)} ×{' '}
+              {formatMmValue(allotted.width)} × {formatMmValue(allotted.depth)} ×{' '}
               {formatMmValue(bin.height * layout.heightUnitMm)} mm
             </span>
           </div>
