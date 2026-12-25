@@ -11,6 +11,7 @@ import { STAGING_ID } from '@/core/constants';
 import { canPlaceBin } from '@/shared/utils/validation';
 import { insideDrawer } from '@/shared/utils/validationPlacement';
 import { footprintsOverlap } from '@/shared/utils/collision';
+import { reachesPastFootprint } from '@/shared/utils/placedBody';
 import { placedSlant } from '@/shared/utils/placedSlant';
 import { getRestingStack, newViolations, resolveRestingStack } from '@/shared/utils/restingStack';
 import type { Bin, Layout } from '@/core/types';
@@ -47,11 +48,18 @@ function freeFootprints(layout: Layout, placed: readonly Bin[], restored: readon
  * could give a different answer. With no clearance, no bin can rest on
  * clearance; each returned bin only raises the stacks above it, so when they
  * all stay in the drawer together, each did so in turn. With no slant, no end
- * support needs room.
+ * support needs room. With no walls past a footprint, the footprints are enough.
  */
 function fitAtOnce(layout: Layout, placed: readonly Bin[], restored: readonly Bin[]): Bin[] | null {
   const all = [...placed, ...restored];
-  if (all.some((b) => (b.clearanceHeight ?? 0) > 0 || placedSlant(b, layout) !== null)) {
+  if (
+    all.some(
+      (b) =>
+        (b.clearanceHeight ?? 0) > 0 ||
+        placedSlant(b, layout) !== null ||
+        reachesPastFootprint(b, layout)
+    )
+  ) {
     return null;
   }
 
