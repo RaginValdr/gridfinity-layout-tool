@@ -4,11 +4,13 @@ import type { BedCapacity } from '@/core/constants';
 import { useLayoutStore } from '@/core/store/layout';
 import { effectiveGridUnitMmY, type Bin } from '@/core/types';
 import { binBedFit, placedBinBedCapacity } from '@/shared/utils/binSplitFit';
+import { linkedPlacedFeet } from '@/shared/utils/footHold';
 import { placedBinSplitGrid, placedBinSplitPieces } from '@/shared/utils/splitFootCells';
 import { useSettingsStore } from '@/core/store';
 import { useBinBedReach } from './useBinOverhangSpan';
 import { useLinkedDesignsKeptWhole } from './useLinkedDesignsKeptWhole';
 import { useLinkedDesignSplitGrids } from './useLinkedDesignSplitGrids';
+import { useSlantLayout } from './useSlantLayout';
 
 /**
  * The layout's print bed fitted to one placed bin, as the print list and the
@@ -27,6 +29,7 @@ export function useBinBedCapacity(): (bin: Bin) => BedCapacity {
       gridUnitMmY: effectiveGridUnitMmY(state.layout),
     }))
   );
+  const placementLayout = useSlantLayout();
   const reachFor = useBinBedReach();
   const keptWhole = useLinkedDesignsKeptWhole();
   const splitGrids = useLinkedDesignSplitGrids();
@@ -55,7 +58,7 @@ export function useBinBedCapacity(): (bin: Bin) => BedCapacity {
         pieces: placedBinSplitPieces(
           bin,
           capacity,
-          placedBinSplitGrid(bin, splitGrids, drawer),
+          placedBinSplitGrid(bin, splitGrids, drawer, linkedPlacedFeet(bin, placementLayout)?.feet),
           { gridUnitMm, gridUnitMmY },
           appSplitMode,
           (size) => binBedFit({ ...size, overhang }, printBedSize, printBedDepth).chunk
@@ -68,6 +71,7 @@ export function useBinBedCapacity(): (bin: Bin) => BedCapacity {
       gridUnitMm,
       gridUnitMmY,
       drawer,
+      placementLayout,
       reachFor,
       keptWhole,
       splitGrids,

@@ -100,7 +100,7 @@ export function withPlacedFeet(params: BinParams, feet: PlacedFeet): BinParams {
 
 /**
  * The same for two bins that {@link placedBinExport} places alike whatever design they
- * link to, captions apart. For a caller that has not loaded the design yet.
+ * link to, captions and feet apart. For a caller that has not loaded the design yet.
  */
 export function placementKey(bin: Bin, layout: PlacementLayout): string {
   const overhang = resolveBinOverhang(bin, layout);

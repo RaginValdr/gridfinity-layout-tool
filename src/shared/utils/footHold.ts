@@ -19,6 +19,7 @@ import {
 import type { GridPitch } from '@/shared/generation/gridPitch';
 import { linkedExcessCacheKey } from './collision';
 import { resolveBinOverhang } from './drawerMargin';
+import type { OverhangLayout } from './drawerMargin';
 import { linkedDesignFacts } from './linkedDesignFacts';
 import { resolveOverhang, type ResolvedOverhang } from './overhang';
 import { hasDesignFootprint, isTurnedPlacement, overhangInDesign } from './placementTurn';
@@ -226,7 +227,7 @@ export function choosePlacedFeet(
  */
 export function linkedPlacedFeet(
   bin: Bin,
-  layout: Layout
+  layout: FootHoldLayout & OverhangLayout
 ): ReturnType<typeof choosePlacedFeet> | null {
   const facts =
     bin.linkedDesignId === undefined ? undefined : linkedDesignFacts(bin.linkedDesignId);

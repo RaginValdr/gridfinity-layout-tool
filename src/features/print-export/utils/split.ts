@@ -15,6 +15,7 @@ import { getGridBins } from '@/shared/utils';
 import { getSplitPositions, type SplitMode } from '@/shared/utils/splitPositions';
 import { binBedFit, type BinBedFit } from '@/shared/utils/binSplitFit';
 import { overhangKey, resolveOverhang } from '@/shared/utils/overhang';
+import type { PlacedFeet } from '@/shared/utils/footHold';
 import { leanOverhang, type PlacedSlant } from '@/shared/utils/placedSlant';
 import {
   placedBinSplitPieces,
@@ -174,6 +175,12 @@ export interface PrintSplitFit {
    */
   readonly overhangFor?: (bin: Bin) => OverhangConfig | undefined;
   /**
+   * The feet a placed bin prints with (`linkedPlacedFeet`). Two placements of one
+   * design on different feet are different printed parts, as with an overhang.
+   * Omit where every bin stands on the feet of its design.
+   */
+  readonly feetFor?: (bin: Bin) => PlacedFeet | undefined;
+  /**
    * The slant the exporter applies to a placed bin (`placedSlant`), its
    * design's own included. A slanted bin is never split. Omit for upright bins.
    */
@@ -207,6 +214,8 @@ interface BinFit {
 function fitForBin(bin: Bin, fit: PrintSplitFit): BinFit {
   const overhang = fit.overhangFor?.(bin);
   const slant = fit.slantFor?.(bin);
+  const feet = fit.feetFor?.(bin) ?? 'own';
+  const partKey = `${overhangKey(resolveOverhang(overhang))}${feet === 'own' ? '' : `|${feet}`}`;
   if (slant) {
     const { angleDeg, side, endSupport } = slant.plan;
     const whole = binBedFit(
@@ -224,7 +233,7 @@ function fitForBin(bin: Bin, fit: PrintSplitFit): BinFit {
     return {
       maxWidth: bin.width,
       maxDepth: bin.depth,
-      key: `${overhangKey(resolveOverhang(overhang))}|slant:${angleDeg}:${side}:${endSupport ? 's' : ''}`,
+      key: `${partKey}|slant:${angleDeg}:${side}:${endSupport ? 's' : ''}`,
       keptWhole: whole.keptWhole,
       pieces: { widths: [bin.width], depths: [bin.depth] },
     };
@@ -244,7 +253,7 @@ function fitForBin(bin: Bin, fit: PrintSplitFit): BinFit {
   return {
     maxWidth: bedFit.chunk.width,
     maxDepth: bedFit.chunk.depth,
-    key: overhangKey(resolveOverhang(overhang)),
+    key: partKey,
     keptWhole: bedFit.keptWhole,
     pieces: placedBinSplitPieces(
       bin,
@@ -311,7 +320,7 @@ export function generatePrintList(
     // dimensions (e.g. an imported mesh next to a parametric bin) are different
     // printed parts and must not merge into one row. So does the overhang: the
     // same design against a padded drawer edge and away from it are two parts,
-    // and only one of them may need cutting.
+    // and only one of them may need cutting. Feet that differ make two parts as well.
     const binFit = fitForBin(bin, fit);
     const key = `${bin.width}×${bin.depth}×${bin.height}:${bin.category}:${bin.label || ''}:${bin.linkedDesignId ?? ''}:${binFit.key}`;
     const existing = groups.get(key);
