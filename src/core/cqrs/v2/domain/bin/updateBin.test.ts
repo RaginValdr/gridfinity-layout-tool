@@ -179,6 +179,34 @@ describe('v2 bin.update', () => {
       expect(result.value.event.payload.changes.overhang).toEqual(next);
     });
 
+    describe('of a bin that was sized by hand', () => {
+      const SIZED = { ...OH, right: 10.5, feet: false, sizedInMm: true };
+      const layout = makeLayout({ bins: [makeBin('bin_1', { overhang: SIZED })] });
+      const update = (updates: Parameters<typeof updateBin.handle>[0]['updates']) => {
+        const result = updateBin.handle({ id: 'bin_1', updates }, { aggregate: layout });
+        if (!isOk(result)) throw new Error('refused');
+        return result.value.event.payload;
+      };
+
+      it('stays as it is where it fits', () => {
+        expect(update({ x: 3 }).changes).toEqual({ x: 3 });
+        expect(update({ layerId: STAGING_ID }).changes).toEqual({ layerId: STAGING_ID });
+      });
+
+      it('goes to the other side at the edge of the drawer, and back with an undo', () => {
+        const x = layout.drawer.width - layout.bins[0].width;
+        const { changes, previous } = update({ x });
+        expect(changes.overhang).toEqual({ ...SIZED, left: 10.5, right: 0 });
+        expect(previous).toEqual({ x: 0, overhang: SIZED });
+      });
+
+      it('is dropped by a resize in grid units', () => {
+        const { changes } = update({ width: layout.bins[0].width + 1 });
+        expect('overhang' in changes).toBe(true);
+        expect(changes.overhang).toBeUndefined();
+      });
+    });
+
     it('leaves a non-spatial update alone', () => {
       const layout = makeLayout({ bins: [makeBin('bin_1', { overhang: OH })] });
       const result = updateBin.handle(

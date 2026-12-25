@@ -128,6 +128,17 @@ describe('applyEvent', () => {
     ]);
   });
 
+  it('applies bin.restoredFromStaging — a bin that was sized by hand keeps its size', () => {
+    const overhang = { left: 0, right: 10.5, front: 0, back: 0, feet: false, sizedInMm: true };
+    const layout = makeLayout([makeBin({ id: binId('bin_a'), layerId: STAGING_ID, overhang })]);
+    const event: DomainEvent = {
+      type: 'bin.restoredFromStaging',
+      payload: { layerId: layerId('layer_1'), moves: [{ id: binId('bin_a') }] },
+      meta: baseMeta,
+    };
+    expect(applyEvent(layout, event).bins[0].overhang).toEqual(overhang);
+  });
+
   it('applies layer.added', () => {
     const layout = makeLayout();
     const event: DomainEvent = {

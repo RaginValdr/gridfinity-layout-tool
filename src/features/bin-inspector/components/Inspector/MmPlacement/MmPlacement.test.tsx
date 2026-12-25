@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
@@ -87,6 +87,19 @@ describe('MmPlacement', () => {
     useHistoryStore.getState().undo();
     expect(stored()).toMatchObject({ width: 1 });
     expect(stored().overhang).toBeUndefined();
+  });
+
+  it('keeps the size when the bin moves, and an undo takes back both', () => {
+    show([small('a', 0)]);
+    render(<Inspected />);
+    type('Width', '52.5');
+    act(() => void updateBin(stored().id, { x: gridUnits(5) }));
+    expect(stored()).toMatchObject({ x: 5, overhang: { ...NONE, left: 10.5 } });
+    expect(field('Width')).toHaveValue(52.5);
+    expect(field('From left')).toHaveValue(199.5);
+
+    act(() => void useHistoryStore.getState().undo());
+    expect(stored()).toMatchObject({ x: 0, overhang: { ...NONE, right: 10.5 } });
   });
 
   it('refuses a place that does not hold the bin, and names the closest that does', () => {
