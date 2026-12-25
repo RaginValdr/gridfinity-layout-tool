@@ -209,7 +209,7 @@ describe('SingleBinInspector', () => {
       registerLinkedSlantResolver(() => ({
         width: bin.width,
         depth: bin.depth,
-        feet: { halfSockets: false, latticeX: 'grid', latticeY: 'grid' },
+        feet: { halfSockets: false, latticeX: 'grid', latticeY: 'grid', fixed: true },
       }));
       const layout = { ...mockLayout, bins: [bin] };
       render(

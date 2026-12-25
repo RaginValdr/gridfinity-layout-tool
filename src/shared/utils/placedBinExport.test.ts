@@ -53,6 +53,67 @@ describe('countBinExports', () => {
   });
 });
 
+describe('placedBinExport on feet that hold the bin', () => {
+  const PLAIN: BinParams = { ...DEFAULT_BIN_PARAMS, width: 1, depth: 1 };
+  /** Takes `right` mm more than its one cell across. */
+  const wide = (x: number, right: number): Bin =>
+    at(x, 'a', { overhang: { enabled: true, left: 0, right, front: 0, back: 0, feet: false } });
+
+  it('leaves a bin that its own feet hold exactly as before', () => {
+    const plain = placedBinExport(at(1, 'a'), PLAIN, LAYOUT);
+    expect(plain.params.base).toBe(PLAIN.base);
+    expect(plain).toMatchObject({ key: 'a|0||', placeFits: [] });
+
+    const grown = placedBinExport(wide(1, 10.5), PLAIN, LAYOUT);
+    expect(grown.params.base).toBe(PLAIN.base);
+    expect(grown.params.overhang?.feet).toBe(false);
+    expect(grown).toMatchObject({ key: 'a|0,10.5,0,0,||', placeFits: ['extended'] });
+  });
+
+  it('puts half sockets under a bin that stands across a ridge', () => {
+    const { params, key, placeFits } = placedBinExport(at(1.5, 'a'), PLAIN, LAYOUT);
+    expect(params.base.halfSockets).toBe(true);
+    expect(params.overhang).toBe(PLAIN.overhang);
+    expect(key).toBe('a|0||+half');
+    expect(placeFits).toEqual(['halfFeet']);
+  });
+
+  it('adds feet under the overhang of the placement', () => {
+    const half: BinParams = { ...PLAIN, width: 0.5 };
+    const bin = { ...wide(1.5, 10.5), width: gridUnits(0.5) };
+    const { params, placeFits } = placedBinExport(bin, half, LAYOUT);
+    expect(params.base.halfSockets).toBe(true);
+    expect(params.overhang).toMatchObject({ right: 10.5, feet: true });
+    expect(placeFits).toEqual(['extended', 'halfFeet']);
+  });
+
+  it('ships one file for each set of feet that a design needs', () => {
+    const bins = [at(0, 'a'), at(1, 'a'), at(2.5, 'a'), at(3.5, 'a')];
+    expect(countBinExports(bins, () => PLAIN, LAYOUT)).toBe(2);
+    expect(countBinExports([bins[0], bins[1]], () => PLAIN, LAYOUT)).toBe(1);
+  });
+
+  it('follows the pockets of a drawer that starts with a half cell', () => {
+    const drawer = {
+      width: gridUnits(4.5),
+      depth: gridUnits(4),
+      fractionalEdgeX: 'start' as const,
+    };
+    const from = (x: number) => placedBinExport(at(x, 'a'), PLAIN, { ...LAYOUT, drawer });
+    expect(from(1.5).placeFits).toEqual([]);
+    expect(from(1).placeFits).toEqual(['halfFeet']);
+  });
+
+  it('leaves alone what half sockets cannot help', () => {
+    const flat: BinParams = { ...PLAIN, base: { ...PLAIN.base, style: 'flat' } };
+    expect(placedBinExport(at(1.5, 'a'), flat, LAYOUT).params.base).toBe(flat.base);
+    const detachable: BinParams = { ...PLAIN, base: { ...PLAIN.base, feet: 'detachable' } };
+    expect(placedBinExport(at(1.5, 'a'), detachable, LAYOUT).params.base).toBe(detachable.base);
+    const resized = at(1.5, 'a', { width: gridUnits(3) });
+    expect(placedBinExport(resized, PLAIN, LAYOUT).params.base).toBe(PLAIN.base);
+  });
+});
+
 describe('placedBinExport on a non-square grid', () => {
   const OBLONG: PlacementLayout = { ...LAYOUT, gridUnitMm: mm(60), gridUnitMmY: mm(50) };
   const LONG: BinParams = { ...DEFAULT_BIN_PARAMS, width: 2, depth: 1 };
