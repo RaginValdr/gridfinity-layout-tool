@@ -182,7 +182,7 @@ describe('draw pointer events', () => {
     expect(bins.length).toBeGreaterThan(0);
   });
 
-  it('says why a bin does not go on a cell that a wall reaches into', () => {
+  it('says why a bin does not go on a cell that a wall reaches into while Ctrl is held', () => {
     const { layout } = useLayoutStore.getState();
     const wide = createTestBin({
       layerId: layout.layers[0].id,
@@ -193,6 +193,10 @@ describe('draw pointer events', () => {
     useLayoutStore.setState({ layout: { ...layout, bins: [wide] } });
     const { result } = renderHook(() => useInteraction(createMockGridRef()));
 
+    // Ctrl keeps the bin from snapping to that wall.
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { ctrlKey: true }));
+    });
     act(() => result.current.startDraw({ x: gridUnits(1), y: gridUnits(0) }));
     act(() => {
       document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));

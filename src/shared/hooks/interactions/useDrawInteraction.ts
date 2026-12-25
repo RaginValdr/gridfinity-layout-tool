@@ -10,6 +10,7 @@ import {
 import { canPlaceBin, getPlacementErrorMessage } from '@/shared/utils/validation';
 import { snapToGrid } from '@/core/constants';
 import { snapDrawRect } from '@/shared/utils/snap';
+import { snapDrawToWalls } from '@/shared/utils/wallSnap';
 import { capturePointer } from './interaction';
 import { paintSlantedRows } from './paintSlantedRows';
 import { isOk } from '@/core/result';
@@ -17,7 +18,11 @@ import { useTranslation } from '@/i18n';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { trackBinCreated, trackPaintMode } from '@/shared/analytics/posthog';
 import type { InteractionContext, ModeHandlers, DrawStartArgs } from './types';
-import type { BinId, Coord, GridUnits, Bin } from '@/core/types';
+import { binId } from '@/core/types';
+import type { BinId, Coord, GridUnits, Bin, Rect, WallSnap } from '@/core/types';
+
+/** Stands in for the id of a bin that is still being drawn. */
+const DRAWN_ID = binId('drawn');
 
 /**
  * Hook for draw mode interactions: creating new bins by dragging a rectangle.
@@ -31,6 +36,7 @@ import type { BinId, Coord, GridUnits, Bin } from '@/core/types';
  * - User drags from start to end position
  * - Rectangle preview shown during drag (no throttling - instant feedback)
  * - On release: create single bin with dimensions (end - start + minSize)
+ * - Where the wall of a neighbor reaches into those cells, the bin starts at that wall
  * - New bin auto-selected
  *
  * **Paint Mode** (when paintSize is set):
@@ -62,6 +68,33 @@ export function useDrawInteraction(context: InteractionContext): ModeHandlers<Dr
   const t = useTranslation();
   const addToast = useToastStore((state) => state.addToast);
 
+  /** Where the drawn bin meets a wall that is off the grid. Ctrl turns this off. */
+  const drawnToWall = useCallback(
+    (start: Coord, current: Coord): WallSnap | undefined => {
+      const layer = layout.layers.find((l) => l.id === activeLayerId);
+      if (!layer || ctrlKeyRef.current) return undefined;
+      const unit = (useHalfGridModeStore.getState().halfGridMode ? 0.5 : 1) as GridUnits;
+      const drawn: Rect = {
+        x: Math.min(start.x, current.x) as GridUnits,
+        y: Math.min(start.y, current.y) as GridUnits,
+        width: (Math.abs(start.x - current.x) + unit) as GridUnits,
+        depth: (Math.abs(start.y - current.y) + unit) as GridUnits,
+      };
+      const bin: Bin = {
+        ...drawn,
+        id: DRAWN_ID,
+        layerId: activeLayerId,
+        height: layer.height,
+        category: activeCategoryId,
+        label: '',
+        notes: '',
+      };
+      const from: Rect = { ...start, width: unit, depth: unit };
+      return snapDrawToWalls(bin, drawn, from, layout) ?? undefined;
+    },
+    [layout, activeLayerId, activeCategoryId, ctrlKeyRef]
+  );
+
   /**
    * Start a draw or paint interaction.
    * If paintSize is set in UI state, starts paint mode; otherwise draw mode.
@@ -88,9 +121,10 @@ export function useDrawInteraction(context: InteractionContext): ModeHandlers<Dr
         type: 'draw',
         start: coord,
         current: coord,
+        wall: drawnToWall(coord, coord),
       });
     },
-    [paintSize, paintSlant, setInteraction, activePointerIdRef, capturedPointerRef]
+    [paintSize, paintSlant, setInteraction, activePointerIdRef, capturedPointerRef, drawnToWall]
   );
 
   /**
@@ -104,14 +138,17 @@ export function useDrawInteraction(context: InteractionContext): ModeHandlers<Dr
       const interaction = useInteractionStore.getState().interaction;
       if (!interaction) return;
 
-      if (interaction.type === 'draw' || interaction.type === 'paint') {
+      if (interaction.type === 'draw') {
+        const wall = drawnToWall(interaction.start, clamped);
+        setInteraction({ ...interaction, current: clamped, wall });
+      } else if (interaction.type === 'paint') {
         setInteraction({
           ...interaction,
           current: clamped,
         });
       }
     },
-    [setInteraction]
+    [setInteraction, drawnToWall]
   );
 
   /**
@@ -137,8 +174,9 @@ export function useDrawInteraction(context: InteractionContext): ModeHandlers<Dr
 
       const layer = layout.layers.find((l) => l.id === activeLayerId);
       if (layer) {
+        const wall = drawnToWall(start, current);
         // Smart snap: clamp drawn rect to avoid collision (unless Ctrl held)
-        if (!ctrlKeyRef.current) {
+        if (!ctrlKeyRef.current && !wall) {
           const snapped = snapDrawRect(
             x1,
             y1,
@@ -164,6 +202,7 @@ export function useDrawInteraction(context: InteractionContext): ModeHandlers<Dr
             category: activeCategoryId,
             label: '',
             notes: '',
+            ...wall?.placement,
           };
           const result = addBin(binData);
           if (isOk(result)) {
@@ -173,7 +212,13 @@ export function useDrawInteraction(context: InteractionContext): ModeHandlers<Dr
             // Track for ML telemetry (placement + quick-correction detection)
             mlTracking.trackBinCreation({ ...binData, id: result.value }, 'draw');
             // Track for PostHog analytics
-            trackBinCreated({ method: 'draw', count: 1, width, depth, height: layer.height });
+            trackBinCreated({
+              method: 'draw',
+              count: 1,
+              width: binData.width,
+              depth: binData.depth,
+              height: layer.height,
+            });
           } else {
             const refused = canPlaceBin(binData, activeLayerId, layout);
             if (!refused.valid) {
@@ -371,6 +416,7 @@ export function useDrawInteraction(context: InteractionContext): ModeHandlers<Dr
     setSelectedBin,
     setSelectedBins,
     ctrlKeyRef,
+    drawnToWall,
     t,
   ]);
 

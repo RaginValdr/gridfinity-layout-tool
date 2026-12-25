@@ -79,6 +79,8 @@ export type Interaction =
       type: 'draw';
       start: Coord;
       current: Coord;
+      /** Set while the wall of a neighbor reaches into the drawn cells. */
+      wall?: WallSnap;
     }
   | {
       type: 'drag';

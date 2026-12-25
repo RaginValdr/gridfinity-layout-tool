@@ -11,6 +11,7 @@ import type {
   DesignId,
   Layout,
   Rect,
+  OverhangConfig,
   ResizeHandle,
   Interaction,
   SlantConfig,
@@ -96,6 +97,7 @@ export interface AddBinParams {
   items?: BinItem[];
   linkedDesignId?: DesignId;
   slant?: SlantConfig;
+  overhang?: OverhangConfig;
 }
 
 /**
