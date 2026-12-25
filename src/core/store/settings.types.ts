@@ -210,6 +210,9 @@ export interface UserSettings {
    */
   showAssembledHeightBreakdown: boolean;
 
+  /** Let the resize handles in the layout editor go in steps of 0.5 mm instead of grid units. */
+  resizeInMm: boolean;
+
   /**
    * Let the What's New digest open by itself after an update. Turning it off
    * stops the interruption only: the sidebar still badges unseen highlights.
@@ -381,6 +384,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
 
   // Bin designer - collapsed to a single assembled-height total by default
   showAssembledHeightBreakdown: false,
+  resizeInMm: false,
 
   // Print estimation settings
   printSettings: { ...DEFAULT_PRINT_SETTINGS },
