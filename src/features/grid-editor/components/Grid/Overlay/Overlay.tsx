@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore, useInteractionStore, useHalfGridModeStore } from '@/core/store';
 import { getCellSizeY } from '@/core/constants';
-import { effectiveGridUnitMmY } from '@/core/types';
+import { effectiveGridUnitMmY, gridUnits } from '@/core/types';
 import {
   calcFractionalPixelSize,
   toPixels,
@@ -18,6 +18,14 @@ import type { ValidationReason, BlockingInfo, MmResize, Rect } from '@/core/type
 import { SlantedRowPreview } from './SlantedRowPreview';
 
 const NOT_PAST = { left: 0, right: 0, front: 0, back: 0 };
+
+function MmSize({ box }: { box: MmResize['box'] }) {
+  return (
+    <span className="whitespace-nowrap rounded bg-surface-elevated px-1.5 py-0.5 text-xs font-medium text-content">
+      {formatMm(box.width)} × {formatMm(box.depth)} mm
+    </span>
+  );
+}
 
 interface OverlayProps {
   cellSize: number;
@@ -212,29 +220,33 @@ export function Overlay({ cellSize, gap }: OverlayProps) {
     const y2 = Math.max(start.y, current.y);
     // In half-bin mode, minimum unit is 0.5; in normal mode it's 1
     const minUnit = halfGridMode ? 0.5 : 1;
-    const width = x2 - x1 + minUnit;
-    const depth = y2 - y1 + minUnit;
-
-    const left = calcLeft(x1);
-    const top = calcTop(y1, depth);
-    const rectWidth = calcPixelWidth(x1, width);
-    const rectHeight = calcPixelHeight(y1, depth);
+    const { wall } = interaction;
+    const cells = wall?.placement ?? {
+      x: x1,
+      y: y1,
+      width: x2 - x1 + minUnit,
+      depth: y2 - y1 + minUnit,
+    };
+    const past = wall ? pastCells(wall.placement, wall.box) : NOT_PAST;
 
     previews.push(
       <div
         key="draw-preview"
         data-interaction-preview="draw"
+        className="flex items-center justify-center"
         style={{
           position: 'absolute',
-          left,
-          top,
-          width: rectWidth,
-          height: rectHeight,
+          left: calcLeft(cells.x) - past.left,
+          top: calcTop(cells.y, cells.depth) - past.back,
+          width: calcPixelWidth(cells.x, cells.width) + past.left + past.right,
+          height: calcPixelHeight(cells.y, cells.depth) + past.back + past.front,
           border: '2px dashed var(--color-warning)',
           pointerEvents: 'none',
           backgroundColor: 'var(--color-amber-10)',
         }}
-      />
+      >
+        {wall && <MmSize box={wall.box} />}
+      </div>
     );
   } else if (interaction.type === 'drag') {
     const { binIds, currentCoord, valid, isOverGrid, swapMode, swapTarget } = interaction;
@@ -336,14 +348,20 @@ export function Overlay({ cellSize, gap }: OverlayProps) {
         const bin = binMap.get(binId);
         if (!bin) continue;
 
+        const { wall } = interaction;
         // Apply uniform delta - NO individual clamping (preserves arrangement)
-        const newX = bin.x + deltaX;
-        const newY = bin.y + deltaY;
+        const cells: Rect = wall?.placement ?? {
+          x: gridUnits(bin.x + deltaX),
+          y: gridUnits(bin.y + deltaY),
+          width: bin.width,
+          depth: bin.depth,
+        };
+        const past = wall ? pastCells(wall.placement, wall.box) : NOT_PAST;
 
-        const left = calcLeft(newX);
-        const top = calcTop(newY, bin.depth);
-        const rectWidth = calcPixelWidth(newX, bin.width);
-        const rectHeight = calcPixelHeight(newY, bin.depth);
+        const left = calcLeft(cells.x) - past.left;
+        const top = calcTop(cells.y, cells.depth) - past.back;
+        const rectWidth = calcPixelWidth(cells.x, cells.width) + past.left + past.right;
+        const rectHeight = calcPixelHeight(cells.y, cells.depth) + past.back + past.front;
 
         if (binId === binIds[0]) {
           firstPreviewLeft = left;
@@ -393,7 +411,8 @@ export function Overlay({ cellSize, gap }: OverlayProps) {
       }
     }
   } else if (interaction.type === 'resize') {
-    const { binIds, currentRects, valid, mm } = interaction;
+    const { binIds, currentRects, valid } = interaction;
+    const mmBox = (interaction.mm ?? interaction.wall)?.box;
     const borderColor = valid
       ? interaction.isSnapped
         ? 'var(--color-warning)'
@@ -457,7 +476,7 @@ export function Overlay({ cellSize, gap }: OverlayProps) {
         );
       }
 
-      const past = mm ? pastCells(currentRect, mm.box) : NOT_PAST;
+      const past = mmBox ? pastCells(currentRect, mmBox) : NOT_PAST;
 
       previews.push(
         <div
@@ -477,11 +496,7 @@ export function Overlay({ cellSize, gap }: OverlayProps) {
             zIndex: 51,
           }}
         >
-          {mm && (
-            <span className="whitespace-nowrap rounded bg-surface-elevated px-1.5 py-0.5 text-xs font-medium text-content">
-              {formatMm(mm.box.width)} × {formatMm(mm.box.depth)} mm
-            </span>
-          )}
+          {mmBox && <MmSize box={mmBox} />}
         </div>
       );
     }

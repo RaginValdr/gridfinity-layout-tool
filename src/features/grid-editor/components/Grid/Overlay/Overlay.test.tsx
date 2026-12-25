@@ -5,6 +5,7 @@ import { Overlay } from './Overlay';
 import { useInteractionStore, useLayoutStore, useHalfGridModeStore } from '@/core/store';
 import { createDefaultLayout, STAGING_ID } from '@/core/constants';
 import { binId, gridUnits, heightUnits } from '@/core/types';
+import type { Interaction } from '@/core/types';
 
 // Mock i18n
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -192,6 +193,54 @@ describe('Overlay', () => {
     // 40 px and the 2 px gap show a tile of 42 mm, so 1 px is 1 mm.
     expect(preview?.style).toMatchObject({ width: '50.5px', height: '61px', left: '75.5px' });
     expect(preview).toHaveTextContent('52.5 × 63 mm');
+  });
+
+  describe('against a wall that is off the grid', () => {
+    const bin = createTestBin({ id: binId('b'), x: gridUnits(4), y: gridUnits(0) });
+    const overhang = { enabled: true, left: 10.5, right: 0, front: 0, back: 0, feet: false };
+    const cells = {
+      x: gridUnits(1.5),
+      y: gridUnits(0),
+      width: gridUnits(1.5),
+      depth: gridUnits(1),
+    };
+    const wall = {
+      box: { x: 52.5, y: 0, width: 73.5, depth: 42 },
+      placement: { ...cells, overhang },
+    };
+    const at = (x: number) => ({ x: gridUnits(x), y: gridUnits(0) });
+    const interactions: Interaction[] = [
+      { type: 'draw', start: at(1), current: at(2), wall },
+      {
+        type: 'drag',
+        binIds: [bin.id],
+        startCoord: at(4),
+        currentCoord: at(-3),
+        valid: true,
+        isOverGrid: true,
+        wall,
+      },
+      {
+        type: 'resize',
+        binIds: [bin.id],
+        handle: 'w',
+        startRects: new Map([[bin.id, cells]]),
+        currentRects: new Map([[bin.id, cells]]),
+        valid: true,
+        wall,
+      },
+    ];
+
+    it.each(interactions.map((i) => [i.type, i] as const))('starts a %s there', (type, active) => {
+      useLayoutStore.setState({ layout: { ...createDefaultLayout(), bins: [bin] } });
+      useInteractionStore.setState({ interaction: active });
+
+      const { container } = render(<Overlay cellSize={40} gap={2} />);
+
+      const preview = container.querySelector<HTMLElement>(`[data-interaction-preview="${type}"]`);
+      // 1 px is 1 mm, after the 2 px gap at the edge.
+      expect(preview?.style).toMatchObject({ left: '54.5px', width: '71.5px' });
+    });
   });
 
   it('renders staging drag preview', () => {
