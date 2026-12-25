@@ -138,7 +138,7 @@ The width at the rim is also 42 mm at most. On a tall bin, this limit can stop a
 Turn off overhang before you add pull tabs, label slots or lip notches. These features do not work with an overhang.
 :::
 
-A bin that the layout extends into the drawer margin shows <Ui k="binDesigner.overhang.placement.title" />. It prints with the overhang of the layout, so change it in the layout editor.
+A bin that the layout extends into the drawer margin, or that has [an overhang of its own](../layouts/placing-bins#set-the-overhang-of-one-bin), shows <Ui k="binDesigner.overhang.placement.title" />. It prints with the overhang of the layout, so change it in the layout editor.
 
 ## Slant
 

@@ -187,7 +187,7 @@ export function marginPatch(
   // The export builds an expanded footprint in place of the margin.
   if (explicitBinOverhang(bin) !== null && !turnsOff) {
     return err(
-      'The bin has an Expanded footprint from Expand to fit, which takes the place of the drawer margin. The reader can clear it with Reset under Expanded footprint in the bin inspector.'
+      'The bin has an Expanded footprint, which takes the place of the drawer margin. The reader can clear it with Reset under Expanded footprint in the bin inspector.'
     );
   }
   const controls = marginControls(bin, layout, designExtends);

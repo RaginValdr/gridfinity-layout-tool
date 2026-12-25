@@ -13,6 +13,7 @@ sources:
   - src/shared/utils/fill.ts
   - src/core/cqrs/v2/domain/bin/fillGaps.ts
   - src/features/bin-inspector/components/Inspector/BinSlantSection/
+  - src/features/bin-inspector/components/Inspector/ExpandedFootprint/
   - src/features/bin-inspector/components/Inspector/SingleBinInspector/SingleBinInspector.tsx
   - src/features/layers/components/SlantedRowControls/SlantedRowControls.tsx
   - src/features/grid-editor/components/Grid/Bin/BinSlantBadge.tsx
@@ -150,6 +151,16 @@ Small gaps left between bins? Right-click a bin and choose <Ui k="mobile.binMenu
 <Screenshot id="layouts-placing-bins-expand-to-fit" alt="A right-click on the Pliers bin opens its menu, and Expand to fit is chosen. The walls of Pliers grow into the empty column beside it, and a dashed line shows where its feet stay." spec="Clip. Layout editor on desktop. Layout with a 7 by 3 drawer: three 2 by 3 bins with one empty column between the first and the second. Right-click the first bin and choose Expand to fit. Crop to the grid and the menu." />
 
 To expand a row, a column or a full grid of bins on one layer in one step, select them all first. To undo an expansion later, select the bin. Then click <Ui k="common.reset" /> under <Ui k="inspector.expandedFootprint" /> in the inspector.
+
+## Set the overhang of one bin
+
+To make a bin a few millimeters wider or deeper than its cells, select it. Under <Ui k="inspector.expandedFootprint" /> in the inspector, type how far each side grows, in steps of 0.5 mm up to 42 mm. For example, a bin of 1 grid unit with 10.5 mm on the right is 52.5 mm wide. The feet stay on the grid.
+
+If a side runs into another bin, the field goes back to its old value and the inspector says <Ui k="inspector.slant.noRoom" /> Moving or resizing the bin clears the overhang.
+
+A bin with a saved design starts with the overhang of the design. A change here applies to this bin only. To go back to the overhang of the design, click <Ui k="common.reset" />.
+
+A custom shape has no fields here.
 
 ## Slant a bin
 

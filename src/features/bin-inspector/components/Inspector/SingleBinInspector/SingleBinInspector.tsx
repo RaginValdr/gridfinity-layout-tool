@@ -441,8 +441,8 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
         <ExtendToMarginToggle bin={bin} layout={layout} variant={variant} />
         <ExtendAllEdgeBins selected={[bin]} variant={variant} />
 
-        {/* Explicit per-placement overhang, when the bin carries one */}
-        <ExpandedFootprint bin={bin} layout={layout} />
+        {/* How far the bin reaches past its cells, per side */}
+        <ExpandedFootprint key={`overhang:${bin.id}`} bin={bin} layout={layout} variant={variant} />
 
         <BinSlantSection key={`slant:${bin.id}`} bin={bin} layout={layout} variant={variant} />
 

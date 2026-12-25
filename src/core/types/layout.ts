@@ -159,7 +159,7 @@ export interface Bin {
     // `flare` and `bandHeight`: the flare follows from the linked design's wall.
     angleDeg?: number;
   };
-  // Explicit per-placement overhang (mm), authored by "Expand to Fit" so several
+  // Explicit per-placement overhang (mm), set in the inspector or by "Expand to Fit" so several
   // bins can tile a span that isn't a whole number of grid units while sharing
   // one linked design. Wins over `extendToMargin` and over the design's own
   // `params.overhang` — see `resolveBinOverhang`. Cleared whenever the bin

@@ -6,7 +6,7 @@
  * `baseplateParams`; a bin that opts in (`bin.extendToMargin`) extends its walls
  * into that padding on every drawer edge it abuts, derived live so it tracks
  * later padding edits. Separately, a bin may carry an explicit
- * `bin.overhang` authored by "Expand to Fit", which lets several bins tile a
+ * `bin.overhang` set in the inspector or by "Expand to Fit", which lets several bins tile a
  * span that isn't a whole number of grid units while sharing one linked design.
  *
  * `resolveBinOverhang` is the chokepoint that reconciles the two; everything
@@ -289,7 +289,7 @@ function overhangOnShape(overhang: OverhangConfig | null): OverhangConfig | null
  * uses to decide how far a placed bin's body extends beyond its footprint.
  *
  * Precedence:
- *  1. `bin.overhang` — explicit, authored by "Expand to Fit".
+ *  1. `bin.overhang` — explicit, set in the inspector or by "Expand to Fit".
  *  2. `bin.extendToMargin` — derived live from the baseplate's drawer padding.
  *     Skipped when `linkedKind` is a design that cannot extend.
  *  3. `null` — the caller keeps whatever the linked design specifies in
